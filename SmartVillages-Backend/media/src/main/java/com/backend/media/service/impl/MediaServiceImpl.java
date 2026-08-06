@@ -146,7 +146,7 @@ public class MediaServiceImpl extends ServiceImpl<MediaMapper, MediaEntity>
   @Override
   public IPage<PageVO> page(
       Long current, Long size, String fileType, String category, Integer status) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix = CACHE_LIST_PREFIX + CacheKeyUtils.listFilterSegment(fileType, category, status);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
     MediaListPageCache cached = redisJsonCacheTool.getObject(listKey, MediaListPageCache.class);
@@ -298,7 +298,7 @@ public class MediaServiceImpl extends ServiceImpl<MediaMapper, MediaEntity>
   // 待审核媒体资源
   @Override
   public IPage<PageVO> pagePending(Long current, Long size, String fileType, String category) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix =
         CACHE_LIST_PREFIX + CacheKeyUtils.listFilterSegment(fileType, category, STATUS_PENDING);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
@@ -335,7 +335,7 @@ public class MediaServiceImpl extends ServiceImpl<MediaMapper, MediaEntity>
   //待审核分页
   @Override
   public IPage<PageVO> pageAudited(Long current, Long size, String fileType, String category) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix =
         CACHE_LIST_PREFIX + CacheKeyUtils.listFilterSegment(fileType, category, null) + "_audited";
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);

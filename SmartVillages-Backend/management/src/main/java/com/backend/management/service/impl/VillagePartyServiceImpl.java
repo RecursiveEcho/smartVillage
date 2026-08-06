@@ -68,7 +68,7 @@ public class VillagePartyServiceImpl extends ServiceImpl<VillagePartyMapper, Vil
   @Override
   public IPage<VillagePartySimpleVO> getList(
       Long current, Long size, String orgName, String orgType, String secretaryName) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix =
         CACHE_LIST_PREFIX + CacheKeyUtils.listFilterSegment(orgName, orgType, secretaryName);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);

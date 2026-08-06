@@ -59,7 +59,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminMapper, AdminEntity>
   public IPage<AuthVO> pageUsers(
     String username, String role, Integer status, Long current, Long size) {
 
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix = CACHE_LIST_KEY_PREFIX + CacheKeyUtils.listFilterSegment(username, role, status);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
 

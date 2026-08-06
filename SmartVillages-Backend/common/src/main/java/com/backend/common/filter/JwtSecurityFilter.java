@@ -48,7 +48,9 @@ public class JwtSecurityFilter extends OncePerRequestFilter {
             new UsernamePasswordAuthenticationToken(
                 username, null, List.of(new SimpleGrantedAuthority(normalizeRole(role))));
 
+        // 将 authId 设置为认证的详细信息
         authentication.setDetails(authId);
+        // 将认证信息设置到 SecurityContext 中
         SecurityContextHolder.getContext().setAuthentication(authentication);
       } catch (Exception e) {
         // token 无效时清除认证，让 Spring Security 处理

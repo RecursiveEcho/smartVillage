@@ -85,7 +85,7 @@ public class VillageAffairServiceImpl extends ServiceImpl<VillageAffairMapper, V
   @Override
   public IPage<VillageAffairSimpleVO> getList(
       Long current, Long size, Integer status, String affairType, String title) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix =
         CACHE_LIST_ADMIN_PREFIX + CacheKeyUtils.listFilterSegment(status, affairType, title);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
@@ -239,7 +239,7 @@ public class VillageAffairServiceImpl extends ServiceImpl<VillageAffairMapper, V
   @Override
   public IPage<VillageAffairSimpleVO> getPublicList(
       Long current, Long size, String affairType, String title) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix = CACHE_LIST_PUBLIC_PREFIX + CacheKeyUtils.listFilterSegment(affairType, title);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
     VillageAffairListPageCache cached =

@@ -95,7 +95,7 @@ public class InteractionServiceImpl extends ServiceImpl<InteractionMapper, Inter
   /** 获取村民留言列表。 */
   @Override
   public IPage<InteractionDetailVO> getMessageList(Long current, Long size) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix = CACHE_LIST_PUB_PREFIX + CacheKeyUtils.listFilterSegment();
     String listCacheKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
 
@@ -176,7 +176,7 @@ public class InteractionServiceImpl extends ServiceImpl<InteractionMapper, Inter
       String type,
       LocalDateTime startTime,
       LocalDateTime endTime) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix =
         CACHE_LIST_CADRE_PREFIX + CacheKeyUtils.listFilterSegment(status, type, startTime, endTime);
     String listCacheKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
@@ -212,7 +212,7 @@ public class InteractionServiceImpl extends ServiceImpl<InteractionMapper, Inter
   @Override
   public IPage<InteractionDetailVO> getMyMessageList(
       HttpServletRequest request, Long current, Long size) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     Integer userId = LoginUserContext.getAuthId(request);
     String prefix = CACHE_LIST_MINE_PREFIX + CacheKeyUtils.listFilterSegment(userId);
     String listCacheKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);

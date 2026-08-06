@@ -80,7 +80,7 @@ public class VillageServiceTicketServiceImpl
   public IPage<ServiceTicketSimpleVO> getServiceTicketList(
       Long current, Long size, String serviceType, Integer status, HttpServletRequest request) {
     Integer applicantId = LoginUserContext.getAuthId(request);
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix =
         CACHE_LIST_MINE_PREFIX + CacheKeyUtils.listFilterSegment(applicantId, serviceType, status);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
@@ -185,7 +185,7 @@ public class VillageServiceTicketServiceImpl
       Integer status,
       LocalDateTime starTime,
       LocalDateTime endTime) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix =
         CACHE_LIST_CADRE_PREFIX
             + CacheKeyUtils.listFilterSegment(serviceType, status, starTime, endTime);

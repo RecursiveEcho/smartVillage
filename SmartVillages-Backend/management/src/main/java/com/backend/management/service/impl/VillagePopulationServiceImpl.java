@@ -74,7 +74,7 @@ public class VillagePopulationServiceImpl
       String fullName,
       Integer gender,
       String relationToHead) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix =
         CACHE_LIST_PREFIX
             + CacheKeyUtils.listFilterSegment(householdNo, fullName, gender, relationToHead);

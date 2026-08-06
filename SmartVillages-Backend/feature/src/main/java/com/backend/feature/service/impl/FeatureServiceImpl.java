@@ -95,7 +95,7 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
       LocalDateTime startTime,
       LocalDateTime endTime,
       HttpServletRequest request) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix =
         CACHE_LIST_KEY_PREFIX
             + CacheKeyUtils.listFilterSegment(type, getSort, getCreateTime, startTime, endTime);
@@ -210,7 +210,7 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
       LocalDateTime endTime,
       HttpServletRequest request) {
     Integer uid = LoginUserContext.getAuthId(request);
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_ADMIN_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_ADMIN_VER_KEY);
     String prefix =
         CACHE_LIST_ADMIN_PREFIX
             + CacheKeyUtils.listFilterSegment(

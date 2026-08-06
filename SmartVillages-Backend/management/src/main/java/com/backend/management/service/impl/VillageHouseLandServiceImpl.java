@@ -73,7 +73,7 @@ public class VillageHouseLandServiceImpl
   @Override
   public IPage<VillageHouseLandSimpleVO> getVillageHouseLandList(
       Long current, Long size, String bizType, String ownerName, String location) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix =
         CACHE_LIST_PREFIX + CacheKeyUtils.listFilterSegment(bizType, ownerName, location);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);

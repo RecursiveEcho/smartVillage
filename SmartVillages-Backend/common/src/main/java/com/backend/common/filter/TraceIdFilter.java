@@ -19,7 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class TraceIdFilter extends OncePerRequestFilter {
   @Override
   protected void doFilterInternal(
-          HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain)
+      HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain)
       throws ServletException, IOException {
     String traceId = request.getHeader(TraceConstants.TRACE_ID_HEADER);
 

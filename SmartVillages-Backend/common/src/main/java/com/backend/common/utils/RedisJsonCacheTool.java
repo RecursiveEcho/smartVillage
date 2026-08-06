@@ -14,12 +14,15 @@ import org.springframework.util.StringUtils;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.netty.util.internal.StringUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 /**
  * Redis JSON 缓存工具，统一处理详情缓存、列表缓存、空值占位和列表版本号。
  *
- * <p>详情缓存用于单条资源，列表缓存使用版本号做批量失效，空值占位用于拦截短时间内反复访问不存在资源的请求。
+ * <p>
+ * 详情缓存用于单条资源，列表缓存使用版本号做批量失效，空值占位用于拦截短时间内反复访问不存在资源的请求。
  */
 @Component
 @Slf4j
@@ -41,12 +44,20 @@ public class RedisJsonCacheTool {
   @Value("${cache.ttl.list-minutes:10}")
   private long listTtlMinutes;
 
+  // 最多重试 20 次。
+  @Value("${cache.lock-retry.max-count:20}")
+  private int maxLockRetryCount = 20;
+
+  // 每次间隔 50 毫秒。
+  @Value("${cache.lock-retry.interval-millis:50}")
+  private long lockRetryIntervalMillis = 50L;
+
   private static final String NULL_MARKER = "_NULL_";
 
   /**
    * 从 Redis 读取 JSON 并反序列化为指定类型。
    *
-   * @param key Redis key
+   * @param key  Redis key
    * @param type 目标类型
    * @return 缓存对象；未命中、空值占位或反序列化失败时返回 {@code null}
    */
@@ -72,71 +83,81 @@ public class RedisJsonCacheTool {
     }
   }
 
-public <T> T getObject(String key, Class<T> type, Supplier<T> loader){
+  public <T> T getObject(String key, Class<T> type, Supplier<T> loader) {
+    return getObject(key, type, loader, 0);
+  }
 
-   String cached = stringRedisTemplate.opsForValue().get(key);
-   if(isNullMarker(key)){
-    log.debug("redis cache null marker hit, key={}", key);
-    return null;
-   }
-   if(cached!=null){
-    try {
-      log.debug("redis cache hit, key={}", key);
-      return objectMapper.readValue(cached, type);
-    } catch (JsonProcessingException e) {
-      log.warn("redis cache json parse failed, key={}", key, e);
-      stringRedisTemplate.delete(key);
+  private <T> T getObject(String key, Class<T> type, Supplier<T> loader, int retryCount) {
+
+    String cached = stringRedisTemplate.opsForValue().get(key);
+    if (NULL_MARKER.equals(cached)) {
+      log.debug("redis cache null marker hit, key={}", key);
       return null;
     }
-   }
+    if (cached != null) {
+      try {
+        log.debug("redis cache hit, key={}", key);
+        return objectMapper.readValue(cached, type);
+      } catch (JsonProcessingException e) {
+        log.warn("redis cache json parse failed, key={}", key, e);
+        stringRedisTemplate.delete(key);
+        return null;
+      }
+    }
 
-   String lockKey="mutex:"+key;
-   String instance=RedisDistributedLock.generateInstanceId();
-   log.debug("redis cache miss, preparing loader with lockKey={}", lockKey);
+    String lockKey = "mutex:" + key;
+    String instance = RedisDistributedLock.generateInstanceId();
+    log.debug("redis cache miss, preparing loader with lockKey={}", lockKey);
 
-   if(redisDistributedLock.tryLock(lockKey, instance)){
-    try {
+    if (redisDistributedLock.tryLock(lockKey, instance)) {
+      try {
         log.debug("redis cache loader acquired lock, lockKey={}", lockKey);
-        T result =loader.get();
-        if(result==null){
+        T result = loader.get();
+        if (result == null) {
           setNullMarker(key);
-        }else{
-          setObject(key,result);
+        } else {
+          setObject(key, result);
         }
         return result;
-    } finally {
-      redisDistributedLock.unlock(lockKey,instance);
+      } finally {
+        redisDistributedLock.unlock(lockKey, instance);
+      }
+    } else {
+      if (retryCount >= maxLockRetryCount) {
+        log.warn("redis cache loader retry exhausted, lockKey={}", lockKey);
+        return null;
+      }
+      try {
+        Thread.sleep(lockRetryIntervalMillis);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        return null;
+      }
+      return getObject(key, type, loader, retryCount + 1);
     }
-   }else{
-    log.debug("redis cache loader lock busy, retrying lockKey={}", lockKey);
-    try {
-        Thread.sleep(50);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-    }
-    return getObject(key,type,loader);
-   }
-}
-
-private Duration buildDetailCacheTtl(){
-  if(detailJitterSeconds<=0){
-  return Duration.ofMinutes(defaultTtlMinutes);
   }
-  long jitterSeconds=ThreadLocalRandom.current().nextLong(detailJitterSeconds+1);
-  return Duration.ofMinutes(defaultTtlMinutes).plusSeconds(jitterSeconds);
-}
 
-  /** 使用默认详情 TTL 写入缓存对象。 */
+  private Duration buildDetailCacheTtl() {
+    if (detailJitterSeconds <= 0) {
+      return Duration.ofMinutes(defaultTtlMinutes);
+    }
+    long jitterSeconds = ThreadLocalRandom.current().nextLong(detailJitterSeconds + 1);
+    return Duration.ofMinutes(defaultTtlMinutes).plusSeconds(jitterSeconds);
+  }
+
+  /**
+   * 使用默认详情 TTL 写入缓存对象。
+   */
   public void setObject(String key, Object value) {
-    setObject(key, value,buildDetailCacheTtl());
+    setObject(key, value, buildDetailCacheTtl());
   }
 
   /**
    * 写入 JSON 缓存。
    *
-   * @param key Redis key
+   * @param key   Redis key
    * @param value 缓存对象
-   * @param ttl 过期时间
+   * @param ttl   过期时间
    */
   public void setObject(String key, Object value, Duration ttl) {
     String redisKey = Objects.requireNonNull(key, "redis key must not be null");
@@ -146,9 +167,8 @@ private Duration buildDetailCacheTtl(){
       throw new IllegalArgumentException("cache ttl must be greater than zero");
     }
     try {
-      String json =
-          Objects.requireNonNull(
-              objectMapper.writeValueAsString(cacheValue), "cache json must not be null");
+      String json = Objects.requireNonNull(
+          objectMapper.writeValueAsString(cacheValue), "cache json must not be null");
       stringRedisTemplate
           .opsForValue()
           .set(redisKey, json, cacheTtl.toMillis(), TimeUnit.MILLISECONDS);
@@ -158,11 +178,50 @@ private Duration buildDetailCacheTtl(){
     }
   }
 
-  /** 读取「版本化列表缓存」的版本号；key 不存在时视为 {@code "0"}（与首次读侧一致）。 */
-  public String getListCacheVersionOrZero(String versionKey) {
+  /**
+   * 读取或初始化版本化列表缓存的版本号。
+   *
+   * <p>只有已经写入 Redis 的版本才能返回，避免创建无法被其他请求发现的孤立缓存命名空间。</p>
+   */
+  public String getOrInitializeListCacheVersion(String versionKey) {
     String redisKey = Objects.requireNonNull(versionKey, "version key must not be null");
+
     String version = stringRedisTemplate.opsForValue().get(redisKey);
-    return StringUtils.hasText(version) ? version : "0";
+
+    if (StringUtils.hasText(version)) {
+      return version;
+    }
+
+    String freshVersion = String.valueOf(System.currentTimeMillis());
+    Boolean initialized = stringRedisTemplate.opsForValue()
+        .setIfAbsent(redisKey, freshVersion);
+
+    if (Boolean.TRUE.equals(initialized)) {
+      return freshVersion;
+    }
+
+    String storedVersion = stringRedisTemplate.opsForValue().get(redisKey);
+
+    if (StringUtils.hasText(storedVersion)) {
+      return storedVersion;
+    }
+
+    String retryVersion = String.valueOf(System.currentTimeMillis());
+
+    Boolean retryInitialized = stringRedisTemplate.opsForValue()
+        .setIfAbsent(redisKey, retryVersion);
+
+    if (Boolean.TRUE.equals(retryInitialized)) {
+      return retryVersion;
+    }
+
+    String finalVersion = stringRedisTemplate.opsForValue().get(redisKey);
+    if (StringUtils.hasText(finalVersion)) {
+      return finalVersion;
+    }
+
+    throw new IllegalStateException(
+        "failed to initialize list cache version, key=" + redisKey);
   }
 
   /**
@@ -176,31 +235,41 @@ private Duration buildDetailCacheTtl(){
     return n == null ? 1L : n;
   }
 
-  /** 版本化分页列表 Redis key：{@code prefix + version + ":" + current + ":" + size}。 */
+  /**
+   * 版本化分页列表 Redis key：{@code prefix + version + ":" + current + ":" + size}。
+   */
   public String buildVersionedListPageKey(String prefix, String version, long current, long size) {
     Objects.requireNonNull(prefix, "prefix must not be null");
     Objects.requireNonNull(version, "version must not be null");
     return prefix + version + ":" + current + ":" + size;
   }
 
-  /** 使用 {@code cache.ttl.list-minutes} 写入列表类缓存。 */
+  /**
+   * 使用 {@code cache.ttl.list-minutes} 写入列表类缓存。
+   */
   public void setListCacheObject(String key, Object value) {
     setObject(key, value, Duration.ofMinutes(listTtlMinutes));
   }
 
-  /** 删除指定 Redis key。 */
+  /**
+   * 删除指定 Redis key。
+   */
   public void delete(String key) {
     String redisKey = Objects.requireNonNull(key, "redis key must not be null");
     stringRedisTemplate.delete(redisKey);
-   log.debug("redis cache delete, key={}", redisKey);
+    log.debug("redis cache delete, key={}", redisKey);
   }
 
-  /** 使用空值占位默认 TTL 写入 {@code _NULL_}，用于短时间防穿透。 */
+  /**
+   * 使用空值占位默认 TTL 写入 {@code _NULL_}，用于短时间防穿透。
+   */
   public void setNullMarker(String key) {
     setNullMarker(key, Duration.ofMinutes(nullMarkerTtlMinutes));
   }
 
-  /** 写入指定 TTL 的空值占位。 */
+  /**
+   * 写入指定 TTL 的空值占位。
+   */
   public void setNullMarker(String key, Duration ttl) {
     String redisKey = Objects.requireNonNull(key, "redis key must not be null");
     Duration cacheTtl = Objects.requireNonNull(ttl, "cache ttl must not be null");

@@ -104,7 +104,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
   @Override
   public IPage<AnnouncementVO> pagePublished(Long current, Long size) {
     /* 获取版本号 */
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix = CACHE_LIST_PUB_PREFIX + CacheKeyUtils.listFilterSegment();
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
 
@@ -199,8 +199,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
       }
       /* 更新实体并清除详情缓存 */
       updateById(entity);
-      evictDetailCache(id);
-      bumpPublishedListCacheVersion();
+      invalidateCachesAfterCommit(id);
     } finally {
       redisDistributedLock.unlock(lockKey, lockInstance);
     }
@@ -307,7 +306,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
       Integer isTop,
       LocalDateTime startTime,
       LocalDateTime endTime) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix = CACHE_LIST_ADMIN_PREFIX
         + CacheKeyUtils.listFilterSegment(status, title, type, isTop, startTime, endTime);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
@@ -350,7 +349,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
       Integer isTop,
       LocalDateTime startTime,
       LocalDateTime endTime) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix = CACHE_LIST_PENDING_PREFIX
         + CacheKeyUtils.listFilterSegment(title, type, isTop, startTime, endTime);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);
@@ -424,7 +423,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
       Integer isTop,
       LocalDateTime startTime,
       LocalDateTime endTime) {
-    String ver = redisJsonCacheTool.getListCacheVersionOrZero(CACHE_LIST_VER_KEY);
+    String ver = redisJsonCacheTool.getOrInitializeListCacheVersion(CACHE_LIST_VER_KEY);
     String prefix = CACHE_LIST_AUDITED_PREFIX
         + CacheKeyUtils.listFilterSegment(title, type, isTop, startTime, endTime);
     String listKey = redisJsonCacheTool.buildVersionedListPageKey(prefix, ver, current, size);

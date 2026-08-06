@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 public class RedisRateLimiter {
   private final StringRedisTemplate stringRedisTemplate;
 
+  //窗口时间
   private static final long WINDOW_SECONDE = 60;
 
   /**
