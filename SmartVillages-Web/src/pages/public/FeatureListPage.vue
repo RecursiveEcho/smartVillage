@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { RouterLink } from "vue-router";
+import { ArrowUpRight, ImageOff } from "lucide-vue-next";
 
 import { fetchFeaturePage } from "@/services/feature.api";
 import { formatDate } from "@/shared/utils/format";
@@ -9,7 +10,12 @@ const records = ref([]);
 const loading = ref(false);
 const current = ref(1);
 const pages = ref(1);
-const size = 10;
+const size = 9;
+const brokenImages = reactive({});
+
+function markBroken(id) {
+  brokenImages[id] = true;
+}
 
 async function load(page = 1) {
   loading.value = true;
@@ -32,52 +38,161 @@ onMounted(() => load());
   <div class="sv-page-shell">
     <header class="sv-page-head">
       <div>
-        <p>建设展示</p>
         <h1>乡村风采</h1>
+        <span>展示乡村建设、特色产业、公共活动与村庄风貌记录。</span>
       </div>
-      <span>展示乡村建设、产业发展、公共活动和村庄风貌。</span>
     </header>
 
     <div v-if="loading" class="sv-loading-inline"><span class="sv-spinner" /> 加载中...</div>
 
-    <div v-else-if="records.length" class="grid">
-      <RouterLink v-for="row in records" :key="row.id" :to="`/features/${row.id}`" class="card">
+    <div v-else-if="records.length" class="editorial-gallery">
+      <RouterLink
+        v-for="(row, idx) in records"
+        :key="row.id"
+        :to="`/features/${row.id}`"
+        class="gallery-item"
+        :class="{ 'is-lead': idx === 0 }"
+      >
         <div class="cover">
-          <img v-if="row.cover" :src="row.cover" :alt="row.title" />
-          <div v-else class="cover-placeholder" />
+          <img
+            v-if="row.cover && !brokenImages[row.id]"
+            :src="row.cover"
+            :alt="row.title"
+            @error="markBroken(row.id)"
+          />
+          <div v-else class="sv-img-fallback cover-fallback">
+            <ImageOff :size="22" :stroke-width="1.7" />
+            <span>暂未提供有效封面图</span>
+          </div>
         </div>
-        <div class="card-body">
+        <div class="item-body">
+          <div class="item-meta">
+            <time class="sv-tabular">{{ formatDate(row.createTime) }}</time>
+            <ArrowUpRight :size="14" class="item-arrow" />
+          </div>
           <h2>{{ row.title }}</h2>
-          <time>{{ formatDate(row.createTime) }}</time>
         </div>
       </RouterLink>
     </div>
 
-    <div v-else class="sv-empty">暂无风采展示</div>
+    <div v-else class="sv-card sv-empty">暂无风采展示</div>
 
-    <div class="sv-pager" v-if="pages > 1">
+    <div v-if="pages > 1" class="sv-pager">
       <button :disabled="current <= 1" @click="load(current - 1)">上一页</button>
       <span class="sv-pager-current">{{ current }}</span>
-      <span style="color:var(--text-placeholder)">/ {{ pages }}</span>
+      <span class="sv-pager-total">/ {{ pages }}</span>
       <button :disabled="current >= pages" @click="load(current + 1)">下一页</button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.card {
-  background: #fff; border-radius: var(--radius-card); overflow: hidden;
-  border: 1px solid var(--border-color); box-shadow: var(--shadow-card);
-  text-decoration: none; color: inherit;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+.editorial-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
-.card:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow-card-hover); text-decoration: none; }
-.cover { aspect-ratio: 16/10; overflow: hidden; background: var(--field-100); }
-.cover img { width: 100%; height: 100%; object-fit: cover; }
-.cover-placeholder { width: 100%; height: 100%; background: linear-gradient(145deg, var(--field-100), #fff); }
-.card-body { padding: 16px; }
-.card h2 { margin: 0 0 6px; font-size: 17px; font-weight: 760; color: var(--text-primary); }
-.card time { font-size: 12px; color: var(--text-placeholder); }
-@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+.gallery-item {
+  background: var(--surface-card);
+  border-radius: var(--radius-bento);
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-sm);
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.gallery-item.is-lead {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+}
+
+.gallery-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.cover {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--surface-subtle);
+}
+
+.gallery-item.is-lead .cover {
+  height: 100%;
+  min-height: 280px;
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover-fallback {
+  height: 100%;
+  min-height: 0;
+}
+
+.item-body {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.item-arrow {
+  color: var(--ink-muted);
+}
+
+.gallery-item h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+  line-height: 1.35;
+}
+
+.gallery-item.is-lead h2 {
+  font-size: 24px;
+}
+
+.gallery-item:hover h2,
+.gallery-item:hover .item-arrow {
+  color: var(--accent-cobalt);
+}
+
+@media (max-width: 760px) {
+  .editorial-gallery {
+    grid-template-columns: 1fr;
+  }
+
+  .gallery-item.is-lead {
+    grid-column: span 1;
+    grid-template-columns: 1fr;
+  }
+
+  .gallery-item.is-lead .cover {
+    min-height: 190px;
+  }
+
+  .gallery-item.is-lead h2 {
+    font-size: 18px;
+  }
+}
 </style>

@@ -24,8 +24,8 @@ export function fetchCadreServiceTicketDetail(id) {
   return http.get(`/cadre/management/services/${id}`);
 }
 
-export function acceptCadreServiceTicket(id) {
-  return http.put(`/cadre/management/services/${id}/processing`);
+export function acceptCadreServiceTicket(id, payload) {
+  return http.put(`/cadre/management/services/${id}/processing`, payload);
 }
 
 export function completeCadreServiceTicket(id) {

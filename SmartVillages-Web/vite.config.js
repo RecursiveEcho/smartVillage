@@ -5,6 +5,7 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
 const API_TARGET = process.env.VITE_DEV_PROXY_TARGET || 'http://127.0.0.1:8090'
+const AI_TARGET = process.env.VITE_AI_PROXY_TARGET || 'http://127.0.0.1:8000'
 
 /** 仅在 Docker/NFS 等无法可靠使用原生监听的环境设为 1，默认关闭以降低本机 CPU 占用 */
 const useWatchPolling = process.env.VITE_USE_POLLING === '1'
@@ -47,6 +48,15 @@ export default defineConfig({
         }
       : undefined,
     proxy: {
+      '/ai-health': {
+        target: AI_TARGET,
+        changeOrigin: true,
+        rewrite: () => '/health',
+      },
+      '/ai/': {
+        target: AI_TARGET,
+        changeOrigin: true,
+      },
       '/api': apiProxy(),
       '/auth': apiProxy(),
       '/admin': apiProxy(),

@@ -1,6 +1,7 @@
 <script setup>
 import { reactive, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
+import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-vue-next";
 
 import { login } from "@/services/auth.api";
 import { setToken } from "@/shared/auth/token";
@@ -12,10 +13,23 @@ const router = useRouter();
 const form = reactive({ username: "", password: "" });
 const loading = ref(false);
 const error = ref("");
+const activeDemo = ref("");
+
+const demoAccounts = [
+  { key: "villager", role: "村民端", username: "villager_zhang", desc: "浏览公告 · 提交民生工单 · 留言" },
+  { key: "cadre", role: "干部端", username: "cadre_wang", desc: "审核公告 · 受理办结工单 · 管理台账" },
+  { key: "admin", role: "管理员", username: "admin", desc: "用户启停控制 · 创建村干部账号" },
+];
+
+function fillDemo(item) {
+  activeDemo.value = item.key;
+  form.username = item.username;
+  form.password = "123456";
+  error.value = "";
+}
 
 async function handleLogin() {
   error.value = "";
-
   if (!form.username.trim() || !form.password) {
     error.value = "请输入用户名和密码";
     return;
@@ -47,252 +61,230 @@ function getDefaultRoute() {
 </script>
 
 <template>
-  <div class="login-page">
-    <section class="login-hero">
-      <RouterLink to="/" class="brand">
-        <span class="brand-mark">SV</span>
-        <span>智慧乡村</span>
+  <div class="auth-canvas">
+    <div class="auth-topbar">
+      <RouterLink to="/" class="auth-back">
+        <ArrowLeft :size="15" />
+        <span>返回智慧乡村门户</span>
       </RouterLink>
+    </div>
 
-      <div class="hero-copy">
-        <p>统一身份入口</p>
-        <h1>村务办理、民生工单和系统管理从这里进入</h1>
-        <div class="role-strip">
-          <span>村民中心</span>
-          <span>干部工作台</span>
-          <span>管理后台</span>
+    <main class="auth-center">
+      <div class="auth-card">
+        <div class="auth-head">
+          <div class="auth-mark">
+            <ShieldCheck :size="20" :stroke-width="2" />
+          </div>
+          <h1>登录智慧乡村</h1>
+          <p>按账号角色自动进入村民中心、干部工作台或管理员后台。</p>
         </div>
+
+        <div class="demo-switcher" aria-label="演示账号快捷填入">
+          <div class="demo-label">演示账号一键填入（密码 <code class="sv-mono">123456</code>）</div>
+          <div class="demo-tabs">
+            <button
+              v-for="item in demoAccounts"
+              :key="item.key"
+              type="button"
+              class="demo-btn"
+              :class="{ active: activeDemo === item.key }"
+              @click="fillDemo(item)"
+            >
+              <strong>{{ item.role }}</strong>
+              <span class="sv-mono">{{ item.username }}</span>
+            </button>
+          </div>
+          <p v-if="activeDemo" class="demo-hint">
+            {{ demoAccounts.find((d) => d.key === activeDemo)?.desc }}
+          </p>
+        </div>
+
+        <form class="auth-form" @submit.prevent="handleLogin">
+          <div class="sv-form-group">
+            <label class="sv-form-label" for="sv-login-user">用户名</label>
+            <input
+              id="sv-login-user"
+              v-model.trim="form.username"
+              type="text"
+              class="sv-input"
+              placeholder="villager_zhang / cadre_wang / admin"
+              autocomplete="username"
+            />
+          </div>
+
+          <div class="sv-form-group">
+            <label class="sv-form-label" for="sv-login-pass">密码</label>
+            <input
+              id="sv-login-pass"
+              v-model="form.password"
+              type="password"
+              class="sv-input"
+              placeholder="请输入密码"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <p v-if="error" class="sv-alert" style="margin: 0 0 14px">{{ error }}</p>
+
+          <button type="submit" class="sv-btn sv-btn--primary auth-submit" :disabled="loading">
+            <KeyRound :size="15" />
+            <span>{{ loading ? "验证身份中..." : "登录并进入工作台" }}</span>
+          </button>
+        </form>
       </div>
-    </section>
-
-    <section class="login-panel" aria-label="登录表单">
-      <div class="panel-head">
-        <p>账号登录</p>
-        <h2>进入工作台</h2>
-      </div>
-
-      <form class="login-form" @submit.prevent="handleLogin">
-        <label class="form-item">
-          <span>用户名</span>
-          <input
-            v-model.trim="form.username"
-            type="text"
-            class="sv-input login-input"
-            placeholder="请输入用户名"
-            autocomplete="username"
-          />
-        </label>
-
-        <label class="form-item">
-          <span>密码</span>
-          <input
-            v-model="form.password"
-            type="password"
-            class="sv-input login-input"
-            placeholder="请输入密码"
-            autocomplete="current-password"
-          />
-        </label>
-
-        <p v-if="error" class="login-error">{{ error }}</p>
-
-        <button type="submit" class="sv-btn sv-btn--primary login-btn" :disabled="loading">
-          {{ loading ? "登录中..." : "登录" }}
-        </button>
-      </form>
-    </section>
+    </main>
   </div>
 </template>
 
 <style scoped>
-.login-page {
+.auth-canvas {
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(380px, 0.58fr);
-  background: var(--forest-950);
-}
-
-.login-hero {
-  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: 100vh;
-  padding: 36px clamp(28px, 6vw, 78px);
-  color: #fff;
-  background:
-    linear-gradient(140deg, rgba(16, 35, 28, 0.96), rgba(47, 101, 80, 0.86)),
-    var(--forest-950);
-  overflow: hidden;
+  background-color: var(--surface-canvas);
+  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-.login-hero::after {
-  content: "";
-  position: absolute;
-  right: -8vw;
-  bottom: -14vw;
-  width: min(54vw, 620px);
-  aspect-ratio: 1;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 48px rgba(255, 255, 255, 0.03),
-    inset 0 0 0 108px rgba(255, 255, 255, 0.025);
+.auth-topbar {
+  width: min(1140px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 20px 0;
 }
 
-.brand {
-  position: relative;
-  z-index: 1;
+.auth-back {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  color: #fff;
-  text-decoration: none;
-  font-size: 16px;
-  font-weight: 820;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 580;
+  box-shadow: var(--shadow-sm);
 }
 
-.brand-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
+.auth-back:hover {
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+
+.auth-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px 48px;
+}
+
+.auth-card {
+  width: min(100%, 440px);
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-bento);
+  padding: 32px;
+  box-shadow: var(--shadow-lg);
+}
+
+.auth-head {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.auth-mark {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 14px;
+  border-radius: 12px;
+  background: var(--surface-obsidian);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.13);
-  font-size: 13px;
-  font-weight: 850;
 }
 
-.hero-copy {
-  position: relative;
-  z-index: 1;
-  max-width: 760px;
-  padding-bottom: 7vh;
-}
-
-.hero-copy p {
-  margin: 0 0 18px;
-  color: rgba(255, 255, 255, 0.68);
-  font-weight: 720;
-}
-
-.hero-copy h1 {
+.auth-head h1 {
   margin: 0;
-  font-size: clamp(34px, 6vw, 58px);
-  line-height: 1.12;
-  letter-spacing: 0;
+  font-size: 24px;
+  font-weight: 760;
+  letter-spacing: -0.025em;
 }
 
-.role-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 30px;
+.auth-head p {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
 }
 
-.role-strip span {
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 13px;
-  font-weight: 700;
+.demo-switcher {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  margin-bottom: 22px;
 }
 
-.login-panel {
-  align-self: center;
-  width: min(100% - 48px, 430px);
-  margin: 0 auto;
-  padding: 34px;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.24);
+.demo-label {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  margin-bottom: 10px;
 }
 
-.panel-head {
-  margin-bottom: 28px;
+.demo-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 
-.panel-head p {
-  margin: 0 0 4px;
-  color: var(--text-placeholder);
-  font-size: 13px;
-  font-weight: 720;
-}
-
-.panel-head h2 {
-  margin: 0;
-  color: var(--text-primary);
-  font-size: 26px;
-  line-height: 1.25;
-}
-
-.login-form {
+.demo-btn {
+  padding: 8px 6px;
+  border-radius: 9px;
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-card);
+  color: var(--ink-primary);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  align-items: center;
+  gap: 2px;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-.form-item {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+.demo-btn strong {
+  font-size: 12.5px;
 }
 
-.form-item span {
-  font-size: 14px;
-  font-weight: 720;
-  color: var(--text-secondary);
+.demo-btn span {
+  font-size: 10.5px;
+  color: var(--ink-muted);
 }
 
-.login-input {
+.demo-btn.active {
+  border-color: var(--accent-cobalt);
+  box-shadow: 0 0 0 2px var(--accent-cobalt-soft);
+}
+
+.demo-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--accent-cobalt);
+  text-align: center;
+}
+
+.auth-submit {
   width: 100%;
-  height: 44px;
-}
-
-.login-error {
-  margin: 0;
-  font-size: 13px;
-  color: var(--danger);
-  background: var(--red-100);
-  padding: 9px 12px;
+  min-height: 42px;
   border-radius: var(--radius-control);
 }
 
-.login-btn {
-  width: 100%;
-  min-height: 46px;
-  font-size: 15px;
-  margin-top: 4px;
-}
-
-@media (max-width: 860px) {
-  .login-page {
-    grid-template-columns: 1fr;
-    background: var(--forest-950);
-  }
-
-  .login-hero {
-    min-height: 360px;
-    padding: 26px 24px 40px;
-  }
-
-  .hero-copy {
-    padding-bottom: 0;
-  }
-
-  .login-panel {
-    width: min(100% - 32px, 430px);
-    margin: -48px auto 40px;
-    position: relative;
-    z-index: 2;
-  }
-}
-
 @media (max-width: 480px) {
-  .login-panel {
-    padding: 24px;
+  .auth-card {
+    padding: 24px 20px;
+  }
+
+  .demo-tabs {
+    grid-template-columns: 1fr;
   }
 }
 </style>

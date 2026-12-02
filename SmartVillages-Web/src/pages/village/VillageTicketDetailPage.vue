@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute } from "vue-router";
+import { ArrowLeft, CheckCircle2, Clock } from "lucide-vue-next";
 
 import { fetchMyServiceTicketDetail, closeMyServiceTicket } from "@/services/village.api";
 import { formatDate } from "@/shared/utils/format";
@@ -20,6 +21,21 @@ function statusClass(s) {
   return "sv-tag--closed";
 }
 
+const steps = computed(() => {
+  const s = Number(detail.value?.status ?? 0);
+  if (s === 3) {
+    return [
+      { label: "已提交工单", done: true, active: false },
+      { label: "已关闭归档", done: true, active: true },
+    ];
+  }
+  return [
+    { label: "村民提交", done: s >= 0, active: s === 0 },
+    { label: "干部受理中", done: s >= 1, active: s === 1 },
+    { label: "已办结反馈", done: s >= 2, active: s === 2 },
+  ];
+});
+
 onMounted(async () => {
   try {
     detail.value = await fetchMyServiceTicketDetail(id);
@@ -35,70 +51,183 @@ async function handleClose() {
   try {
     await closeMyServiceTicket(id);
     detail.value.status = 3;
-  } catch { alert("操作失败"); }
+  } catch {
+    alert("操作失败");
+  }
 }
 </script>
 
 <template>
-  <div>
-    <RouterLink to="/village/tickets" class="sv-back-link">← 返回我的工单</RouterLink>
+  <div class="detail-wrap">
+    <RouterLink to="/village/tickets" class="sv-back-link">
+      <ArrowLeft :size="15" />
+      <span>返回我的工单</span>
+    </RouterLink>
 
     <div v-if="loading" class="sv-loading-inline"><span class="sv-spinner" /> 加载中...</div>
-    <div v-else-if="error" class="sv-empty">{{ error }}</div>
+    <div v-else-if="error" class="sv-alert">{{ error }}</div>
 
-    <article v-else class="sv-card ticket-detail-card">
-      <div class="ticket-detail-head">
-        <h2>{{ detail.title }}</h2>
-        <span class="sv-tag" :class="statusClass(detail.status)">{{ STATUS_MAP[detail.status] ?? detail.status }}</span>
+    <article v-else class="sv-article-card ticket-detail">
+      <div class="detail-head">
+        <h1>{{ detail.title }}</h1>
+        <span class="sv-tag" :class="statusClass(detail.status)">
+          {{ STATUS_MAP[detail.status] ?? detail.status }}
+        </span>
       </div>
 
-      <div class="ticket-meta">
-        提交时间：{{ formatDate(detail.createTime) }}
+      <div class="progress-bar">
+        <div
+          v-for="(step, idx) in steps"
+          :key="step.label"
+          class="progress-step"
+          :class="{ 'is-done': step.done, 'is-active': step.active }"
+        >
+          <CheckCircle2 v-if="step.done && !step.active" :size="15" />
+          <Clock v-else :size="15" />
+          <span>{{ idx + 1 }}. {{ step.label }}</span>
+        </div>
       </div>
 
-      <div class="ticket-body">{{ detail.content }}</div>
+      <div class="meta-grid">
+        <div>
+          <span>提交时间</span>
+          <strong class="sv-tabular">{{ formatDate(detail.createTime) }}</strong>
+        </div>
+        <div v-if="detail.serviceType">
+          <span>服务类型</span>
+          <strong>{{ detail.serviceType }}</strong>
+        </div>
+        <div v-if="detail.contactPhone">
+          <span>联系电话</span>
+          <strong class="sv-tabular">{{ detail.contactPhone }}</strong>
+        </div>
+      </div>
 
-      <div v-if="detail.status < 3" class="ticket-actions">
-        <button class="sv-btn sv-btn--danger" @click="handleClose">关闭工单</button>
+      <div class="detail-body">{{ detail.detail || detail.content || "暂无描述" }}</div>
+
+      <div v-if="detail.handleNote" class="cadre-note">
+        <strong>村干部受理说明</strong>
+        <p>{{ detail.handleNote }}</p>
+      </div>
+
+      <div v-if="detail.status === 0" class="detail-actions">
+        <button type="button" class="sv-btn sv-btn--danger" @click="handleClose">撤销 / 关闭工单</button>
       </div>
     </article>
   </div>
 </template>
 
 <style scoped>
-.ticket-detail-card {
-  max-width: 760px;
+.detail-wrap {
+  max-width: 780px;
 }
 
-.ticket-detail-head {
+.ticket-detail {
+  max-width: none;
+}
+
+.detail-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 
-.ticket-detail-head h2 {
+.detail-head h1 {
   margin: 0;
-  color: var(--text-primary);
-  font-size: 22px;
-  line-height: 1.35;
+  font-size: 24px;
+  font-weight: 740;
+  letter-spacing: -0.025em;
 }
 
-.ticket-meta {
-  margin-bottom: 16px;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.ticket-body {
+.progress-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin-bottom: 20px;
-  white-space: pre-wrap;
-  color: var(--text-primary);
-  line-height: 1.78;
 }
 
-.ticket-actions {
-  text-align: right;
+.progress-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.progress-step.is-done {
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+.progress-step.is-active {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  margin-bottom: 18px;
+}
+
+.meta-grid span {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.meta-grid strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+}
+
+.detail-body {
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  margin-bottom: 20px;
+}
+
+.cadre-note {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--status-ok-bg);
+  margin-bottom: 18px;
+}
+
+.cadre-note strong {
+  display: block;
+  font-size: 13px;
+  color: var(--status-ok);
+  margin-bottom: 4px;
+}
+
+.cadre-note p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.detail-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .progress-bar {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

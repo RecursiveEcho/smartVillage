@@ -1,6 +1,16 @@
 <script setup>
 import { computed } from "vue";
 import { RouterLink, RouterView, useRouter } from "vue-router";
+import {
+  ArrowUpRight,
+  Bot,
+  FileText,
+  Image as ImageIcon,
+  LogIn,
+  LogOut,
+  Megaphone,
+  MessageSquare,
+} from "lucide-vue-next";
 
 import { currentUser, invalidateUserCache } from "@/shared/auth/session";
 import { isAuthenticated } from "@/shared/auth/guards";
@@ -12,12 +22,20 @@ const router = useRouter();
 const loggedIn = computed(() => isAuthenticated());
 const user = computed(() => currentUser.value);
 
-const adminLinks = computed(() => {
+const navItems = [
+  { to: "/announcements", label: "通知公告", icon: Megaphone },
+  { to: "/affairs", label: "村务公开", icon: FileText },
+  { to: "/assistant", label: "AI 核验", icon: Bot },
+  { to: "/features", label: "乡村风采", icon: ImageIcon },
+  { to: "/interactions", label: "互动交流", icon: MessageSquare },
+];
+
+const workbenchLink = computed(() => {
   const role = (user.value?.role || "").replace(/^ROLE_/i, "").toUpperCase();
-  if (role === "ADMIN") return [{ to: "/admin", label: "管理后台" }];
-  if (role === "CADRE") return [{ to: "/cadre", label: "干部工作台" }];
-  if (role === "VILLAGER") return [{ to: "/village", label: "村民中心" }];
-  return [];
+  if (role === "ADMIN") return { to: "/admin", label: "管理后台" };
+  if (role === "CADRE") return { to: "/cadre", label: "干部工作台" };
+  if (role === "VILLAGER") return { to: "/village", label: "村民中心" };
+  return null;
 });
 
 async function handleLogout() {
@@ -33,48 +51,65 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="public-layout">
-    <header class="site-header">
-      <div class="header-inner">
-        <RouterLink to="/" class="brand-link">
-          <span class="brand-mark">SV</span>
-          <span class="brand-copy">
-            <strong>智慧乡村</strong>
-            <small>公共服务门户</small>
+  <div class="sv-public-shell">
+    <header class="sv-top-bar">
+      <div class="sv-top-inner">
+        <RouterLink to="/" class="sv-brand">
+          <span class="sv-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+              <path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1v-8.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
           </span>
+          <span class="sv-brand-name">智慧乡村</span>
         </RouterLink>
 
-        <nav class="site-nav" aria-label="主导航">
-          <RouterLink to="/announcements" class="nav-link">通知公告</RouterLink>
-          <RouterLink to="/features" class="nav-link">乡村风采</RouterLink>
-          <RouterLink to="/affairs" class="nav-link">村务公开</RouterLink>
-          <RouterLink to="/interactions" class="nav-link">互动交流</RouterLink>
+        <nav class="sv-nav" aria-label="主导航">
+          <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" class="sv-nav-link">
+            <component :is="item.icon" :size="14" :stroke-width="1.9" />
+            <span>{{ item.label }}</span>
+          </RouterLink>
         </nav>
 
-        <div class="header-actions">
+        <div class="sv-top-actions">
           <template v-if="loggedIn">
-            <RouterLink to="/profile" class="avatar-link" title="个人中心">
-              <img v-if="user?.avatar" :src="user.avatar" alt="" class="avatar-img" />
-              <span v-else class="avatar-placeholder">{{ (user?.username || "?")[0] }}</span>
+            <RouterLink v-if="workbenchLink" :to="workbenchLink.to" class="sv-workbench-pill">
+              <span>{{ workbenchLink.label }}</span>
+              <ArrowUpRight :size="13" :stroke-width="2" />
             </RouterLink>
-            <RouterLink v-for="link in adminLinks" :key="link.to" :to="link.to" class="role-link">
-              {{ link.label }}
+            <RouterLink to="/profile" class="sv-avatar-btn" title="个人中心">
+              <img v-if="user?.avatar" :src="user.avatar" alt="" />
+              <span v-else>{{ (user?.username || "?")[0].toUpperCase() }}</span>
             </RouterLink>
-            <button class="sv-btn sv-btn--sm sv-btn--ghost" @click="handleLogout">退出</button>
+            <button type="button" class="sv-btn sv-btn--ghost sv-btn--sm" @click="handleLogout">
+              <LogOut :size="14" :stroke-width="1.9" />
+              <span>退出</span>
+            </button>
           </template>
-          <RouterLink v-else to="/login" class="sv-btn sv-btn--sm sv-btn--primary">登录</RouterLink>
+          <RouterLink v-else to="/login" class="sv-btn sv-btn--primary sv-btn--sm sv-btn--pill">
+            <LogIn :size="13" :stroke-width="2" />
+            <span>工作台登录</span>
+          </RouterLink>
         </div>
       </div>
     </header>
 
-    <main class="main">
+    <main class="sv-main">
       <RouterView />
     </main>
 
-    <footer class="footer">
-      <div class="footer-inner">
-        <span>智慧乡村综合管理系统</span>
-        <span>村务公开 · 民生工单 · 互动交流</span>
+    <footer class="sv-footer">
+      <div class="sv-footer-inner">
+        <div class="sv-footer-left">
+          <strong>智慧乡村 · SmartVillages</strong>
+          <span>村务公开 · 民生工单 · 基层台账 · AI 实时核验</span>
+        </div>
+        <div class="sv-footer-links">
+          <RouterLink to="/announcements">通知公告</RouterLink>
+          <RouterLink to="/affairs">村务公开</RouterLink>
+          <RouterLink to="/assistant">AI 核验台</RouterLink>
+          <RouterLink to="/features">乡村风采</RouterLink>
+          <RouterLink to="/interactions">互动交流</RouterLink>
+        </div>
       </div>
     </footer>
   </div>
@@ -85,216 +120,215 @@ async function handleLogout() {
 </style>
 
 <style scoped>
-.public-layout {
+.sv-public-shell {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--bg-page);
+  background: var(--surface-canvas);
 }
 
-.site-header {
+.sv-top-bar {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.92);
-  border-bottom: 1px solid rgba(220, 229, 221, 0.9);
-  backdrop-filter: blur(14px);
+  background: rgba(251, 251, 253, 0.84);
+  backdrop-filter: saturate(180%) blur(18px);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
-.header-inner {
-  width: min(1180px, calc(100% - 32px));
-  min-height: 68px;
+.sv-top-inner {
+  width: min(1200px, calc(100% - 40px));
+  height: 56px;
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 22px;
+  justify-content: space-between;
+  gap: 20px;
 }
 
-.brand-link {
+.sv-brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  color: var(--text-primary);
-  text-decoration: none;
+  gap: 10px;
+  color: var(--ink-primary);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
   flex-shrink: 0;
 }
 
-.brand-link:hover {
-  color: var(--text-primary);
+.sv-brand:hover {
+  color: var(--ink-primary);
 }
 
-.brand-mark {
-  width: 38px;
-  height: 38px;
+.sv-brand-mark {
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
+  background: var(--ink-primary);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--forest-900);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0;
-  box-shadow: 0 10px 24px rgba(16, 35, 28, 0.16);
 }
 
-.brand-copy {
-  display: grid;
-  gap: 1px;
-}
-
-.brand-copy strong {
-  font-size: 16px;
-  line-height: 1.2;
-}
-
-.brand-copy small {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.site-nav {
-  flex: 1;
+.sv-nav {
   display: flex;
-  justify-content: center;
+  align-items: center;
   gap: 4px;
   min-width: 0;
 }
 
-.nav-link,
-.role-link {
-  min-height: 36px;
+.sv-nav-link {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
+  height: 32px;
   padding: 0 12px;
-  border-radius: 999px;
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 650;
-  text-decoration: none;
+  border-radius: var(--radius-pill);
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  font-weight: 560;
   white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
-.nav-link:hover,
-.nav-link.router-link-active,
-.role-link:hover {
-  background: var(--field-100);
-  color: var(--forest-900);
-  text-decoration: none;
+.sv-nav-link:hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--ink-primary);
 }
 
-.header-actions {
-  flex-shrink: 0;
+.sv-nav-link.router-link-active {
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font-weight: 640;
+  box-shadow: 0 1px 3px rgba(10, 11, 14, 0.08), 0 0 0 1px var(--border-hairline);
+}
+
+.sv-top-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
-.avatar-link {
-  width: 34px;
-  height: 34px;
+.sv-workbench-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-cobalt-soft);
+  color: var(--accent-cobalt);
+  font-size: 12.5px;
+  font-weight: 640;
+  transition: background 0.14s ease;
+}
+
+.sv-workbench-pill:hover {
+  background: rgba(37, 99, 235, 0.14);
+  color: var(--accent-cobalt-hover);
+}
+
+.sv-avatar-btn {
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   overflow: hidden;
-  border: 1px solid var(--border-color);
-  flex-shrink: 0;
-  display: flex;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  color: var(--ink-primary);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.avatar-link:hover {
-  border-color: var(--forest-700);
-  box-shadow: 0 0 0 3px var(--color-primary-soft);
-}
-
-.avatar-img {
+.sv-avatar-btn img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.avatar-placeholder {
-  width: 100%;
-  height: 100%;
-  background: var(--field-100);
-  color: var(--forest-800);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.main {
+.sv-main {
   flex: 1;
 }
 
-.footer {
-  background: var(--forest-950);
-  color: rgba(255, 255, 255, 0.72);
-  padding: 24px 16px;
-  font-size: 13px;
+.sv-footer {
+  background: var(--surface-subtle);
+  border-top: 1px solid var(--border-hairline);
+  padding: 28px 20px;
 }
 
-.footer-inner {
-  width: min(1180px, 100%);
+.sv-footer-inner {
+  width: min(1200px, 100%);
   margin: 0 auto;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
   flex-wrap: wrap;
+  gap: 16px;
 }
 
-@media (max-width: 900px) {
-  .header-inner {
-    min-height: 78px;
-    align-items: flex-start;
-    padding: 12px 0;
+.sv-footer-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sv-footer-left strong {
+  font-size: 13.5px;
+  color: var(--ink-primary);
+}
+
+.sv-footer-left span {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.sv-footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12.5px;
+}
+
+.sv-footer-links a {
+  color: var(--ink-secondary);
+}
+
+.sv-footer-links a:hover {
+  color: var(--ink-primary);
+}
+
+@media (max-width: 920px) {
+  .sv-top-inner {
+    height: auto;
     flex-wrap: wrap;
-    column-gap: 12px;
-    row-gap: 10px;
+    padding: 10px 0;
+    gap: 10px;
+    width: calc(100% - 28px);
   }
 
-  .brand-link {
-    order: 1;
-  }
-
-  .header-actions {
-    order: 2;
-    margin-left: auto;
-  }
-
-  .site-nav {
+  .sv-nav {
     order: 3;
-    flex: 0 0 100%;
     width: 100%;
-    justify-content: flex-start;
     overflow-x: auto;
-    gap: 6px;
     padding-bottom: 2px;
   }
 
-  .nav-link {
-    background: #fff;
-    border: 1px solid var(--border-color);
+  .sv-top-actions {
+    margin-left: auto;
   }
 }
 
 @media (max-width: 520px) {
-  .header-inner {
-    width: min(100% - 24px, 1180px);
-  }
-
-  .brand-copy small,
-  .role-link {
+  .sv-workbench-pill {
     display: none;
-  }
-
-  .nav-link {
-    min-height: 34px;
-    padding: 0 11px;
-    font-size: 13px;
   }
 }
 </style>

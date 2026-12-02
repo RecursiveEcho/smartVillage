@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
+import { ArrowLeft } from "lucide-vue-next";
 
 import { fetchPublicAffairDetail } from "@/services/villageAffair.api";
 import { formatDate } from "@/shared/utils/format";
@@ -27,15 +28,18 @@ watch(() => route.params.id, load, { immediate: true });
 
 <template>
   <div class="sv-page-shell detail-shell">
-    <RouterLink to="/affairs" class="sv-back-link">← 返回村务公开</RouterLink>
+    <RouterLink to="/affairs" class="sv-back-link">
+      <ArrowLeft :size="15" />
+      <span>返回村务公开</span>
+    </RouterLink>
 
     <div v-if="loading" class="sv-loading-inline"><span class="sv-spinner" /> 加载中...</div>
     <p v-else-if="error" class="sv-alert">{{ error }}</p>
 
-    <article v-else-if="item" class="sv-card sv-article-card">
+    <article v-else-if="item" class="sv-article-card">
       <p class="sv-article-meta">
         <span class="sv-tag sv-tag--approved">村务公开</span>
-        <time>{{ formatDate(item.publishTime || item.createTime) }}</time>
+        <time class="sv-tabular">{{ formatDate(item.publishTime || item.createTime) }}</time>
       </p>
       <h1 class="sv-article-title">{{ item.title }}</h1>
       <p v-if="item.summary" class="sv-article-lead">{{ item.summary }}</p>
@@ -46,6 +50,6 @@ watch(() => route.params.id, load, { immediate: true });
 
 <style scoped>
 .detail-shell {
-  max-width: 920px;
+  max-width: 820px;
 }
 </style>

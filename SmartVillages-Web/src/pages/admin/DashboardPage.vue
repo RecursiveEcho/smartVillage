@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink } from "vue-router";
+import { ChevronRight, Users } from "lucide-vue-next";
 
 import { getAdminUserPage } from "@/services/admin.api";
 import { getAnnouncementPage } from "@/services/announcement.api";
@@ -8,7 +9,14 @@ import { fetchMediaPage } from "@/services/media.api";
 
 const stats = ref({ users: "-", announcements: "-", media: "-" });
 const loading = ref(true);
-const router = useRouter();
+
+const links = [
+  { label: "用户与干部账号管理", desc: "查看系统用户、创建村干部账号及启停账号状态", to: "/admin/users" },
+  { label: "公开门户首页", desc: "查看访客与面试官访问的公开门户与 Bento 中枢", to: "/" },
+  { label: "AI 公告核验助手", desc: "实时验证向量召回与 Java 后端状态核验问答链路", to: "/assistant" },
+];
+
+const modules = ["人口台账", "房屋土地台账", "党建组织信息", "公示事项", "民生工单", "通知公告审核"];
 
 onMounted(async () => {
   try {
@@ -24,269 +32,93 @@ onMounted(async () => {
     loading.value = false;
   }
 });
-
-const shortcuts = [
-  { label: "用户管理", desc: "维护村民、干部和管理员账号", to: "/admin/users", tone: "primary" },
-  { label: "公共门户", desc: "查看村民侧信息展示效果", to: "/", tone: "plain" },
-  { label: "个人中心", desc: "查看当前登录身份信息", to: "/profile", tone: "plain" },
-];
-
-const governanceCoverage = [
-  "人口台账",
-  "房屋土地台账",
-  "党建组织信息",
-  "公示事项",
-];
 </script>
 
 <template>
-  <div class="dashboard">
-    <header class="page-hero">
+  <div class="admin-dash">
+    <header class="sv-manager-head">
       <div>
-        <p>系统管理</p>
-        <h1>管理员概览</h1>
+        <h2>管理员控制台</h2>
+        <p>管理系统用户账号、干部权限与全局内容运行巡检。</p>
       </div>
-      <button class="sv-btn sv-btn--primary" @click="router.push('/admin/users')">管理用户</button>
+      <RouterLink to="/admin/users" class="sv-btn sv-btn--primary sv-btn--pill">
+        <Users :size="15" />
+        <span>管理用户账号</span>
+      </RouterLink>
     </header>
 
     <div v-if="loading" class="sv-loading-inline"><span class="sv-spinner" /> 加载中...</div>
 
     <template v-else>
-      <section class="stat-grid" aria-label="系统统计">
-        <article class="stat-card">
+      <section class="kpi-strip">
+        <div class="kpi-cell">
           <span>系统用户</span>
-          <strong>{{ stats.users }}</strong>
+          <strong class="sv-tabular">{{ stats.users }}</strong>
           <small>账号与角色权限</small>
-        </article>
-        <article class="stat-card">
-          <span>公告总数</span>
-          <strong>{{ stats.announcements }}</strong>
-          <small>公共通知内容</small>
-        </article>
-        <article class="stat-card">
-          <span>媒体文件</span>
-          <strong>{{ stats.media }}</strong>
-          <small>图片与视频资源</small>
-        </article>
-      </section>
-
-      <section class="action-section">
-        <div class="section-head">
-          <p>常用入口</p>
-          <h2>下一步操作</h2>
         </div>
-        <div class="shortcut-grid">
-          <button
-            v-for="s in shortcuts"
-            :key="s.to"
-            class="shortcut-card"
-            :class="`shortcut-card--${s.tone}`"
-            @click="router.push(s.to)"
-          >
-            <span class="shortcut-label">{{ s.label }}</span>
-            <span class="shortcut-desc">{{ s.desc }}</span>
-            <span class="shortcut-arrow">进入</span>
-          </button>
+        <div class="kpi-cell">
+          <span>公开公告</span>
+          <strong class="sv-tabular">{{ stats.announcements }}</strong>
+          <small>当前有效公共通知</small>
+        </div>
+        <div class="kpi-cell">
+          <span>媒体资产</span>
+          <strong class="sv-tabular">{{ stats.media }}</strong>
+          <small>图片、视频与文档资源</small>
         </div>
       </section>
 
-      <section class="coverage-section">
-        <div class="section-head">
-          <p>业务覆盖</p>
-          <h2>基层常见事务</h2>
+      <section class="admin-split">
+        <div class="sv-card panel-box">
+          <div class="panel-head"><h3>常用管理入口</h3></div>
+          <div class="dir-list">
+            <RouterLink v-for="l in links" :key="l.to" :to="l.to" class="dir-row">
+              <div>
+                <strong>{{ l.label }}</strong>
+                <span>{{ l.desc }}</span>
+              </div>
+              <ChevronRight :size="15" class="dir-chevron" />
+            </RouterLink>
+          </div>
         </div>
-        <div class="coverage-list">
-          <span v-for="item in governanceCoverage" :key="item" class="coverage-chip">{{ item }}</span>
+
+        <div class="sv-card">
+          <h3 style="margin: 0 0 12px; font-size: 15px; font-weight: 680">全栈业务模块覆盖</h3>
+          <div class="tag-cloud">
+            <span v-for="m in modules" :key="m" class="sv-tag sv-tag--processing">{{ m }}</span>
+          </div>
+          <p class="sv-muted" style="margin: 14px 0 0; font-size: 13px">
+            人口台账、房屋土地、党建组织与公示事项均已在村干部工作台接入完整端到端页面；管理员侧专注账号体系与角色权限控制。
+          </p>
         </div>
-        <p class="coverage-note">
-          这些模块的后端接口能力已经存在，人口台账、房屋土地台账、党建组织信息、公示事项页面现已接入到干部端，可继续按权限范围扩展到管理员侧。
-        </p>
       </section>
     </template>
   </div>
 </template>
 
 <style scoped>
-.dashboard {
-  display: grid;
-  gap: 22px;
-}
-
-.page-hero {
-  min-height: 150px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 26px;
-  border-radius: 8px;
-  background:
-    linear-gradient(135deg, rgba(16, 35, 28, 0.96), rgba(47, 101, 80, 0.9)),
-    var(--forest-950);
-  color: #fff;
-}
-
-.page-hero p {
-  margin: 0 0 4px;
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 13px;
-  font-weight: 720;
-}
-
-.page-hero h1 {
-  margin: 0;
-  font-size: 30px;
-  line-height: 1.2;
-}
-
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-}
-
-.stat-card {
-  min-height: 142px;
-  display: grid;
-  align-content: space-between;
-  gap: 12px;
-  padding: 22px;
-  border-radius: 8px;
-  background: #fff;
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-card);
-}
-
-.stat-card span,
-.stat-card small {
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.stat-card strong {
-  color: var(--forest-900);
-  font-size: 34px;
-  line-height: 1;
-}
-
-.action-section {
-  padding: 24px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: #fff;
-  box-shadow: var(--shadow-card);
-}
-
-.coverage-section,
-.action-section {
-  padding: 24px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: #fff;
-  box-shadow: var(--shadow-card);
-}
-
-.coverage-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.coverage-chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--field-50);
-  border: 1px solid var(--border-color);
-  color: var(--forest-900);
-  font-size: 13px;
-  font-weight: 720;
-}
-
-.coverage-note {
-  margin: 14px 0 0;
-  color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.75;
-}
-
-.section-head {
-  margin-bottom: 16px;
-}
-
-.section-head p {
-  margin: 0 0 2px;
-  color: var(--text-placeholder);
-  font-size: 12px;
-}
-
-.section-head h2 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.shortcut-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.shortcut-card {
-  min-height: 138px;
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  padding: 18px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: #fff;
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
-}
-
-.shortcut-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-card-hover);
-  transform: translateY(-2px);
-}
-
-.shortcut-card--primary {
-  background: var(--field-50);
-}
-
-.shortcut-label {
-  font-size: 16px;
-  font-weight: 780;
-  color: var(--text-primary);
-}
-
-.shortcut-desc {
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.shortcut-arrow {
-  margin-top: auto;
-  color: var(--forest-800);
-  font-size: 13px;
-  font-weight: 760;
-}
-
+.admin-dash { display: grid; gap: 20px; }
+.admin-dash .sv-manager-head { margin-bottom: 0; }
+.kpi-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--surface-card); border: 1px solid var(--border-hairline); border-radius: var(--radius-panel); box-shadow: var(--shadow-sm); overflow: hidden; }
+.kpi-cell { padding: 20px 24px; border-right: 1px solid var(--border-hairline); display: grid; gap: 6px; }
+.kpi-cell:last-child { border-right: none; }
+.kpi-cell span { font-size: 12.5px; font-weight: 600; color: var(--ink-secondary); }
+.kpi-cell strong { font-size: 32px; font-weight: 760; letter-spacing: -0.03em; line-height: 1.05; }
+.kpi-cell small { font-size: 12px; color: var(--ink-muted); }
+.admin-split { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 18px; align-items: start; }
+.panel-box { padding: 0; overflow: hidden; }
+.panel-head { padding: 16px 20px; border-bottom: 1px solid var(--border-hairline); }
+.panel-head h3 { margin: 0; font-size: 15px; font-weight: 680; }
+.dir-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border-hairline); color: var(--ink-primary); }
+.dir-row:last-child { border-bottom: none; }
+.dir-row:hover { background: var(--surface-hover); color: var(--ink-primary); }
+.dir-row strong { display: block; font-size: 13.5px; font-weight: 620; }
+.dir-row span { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-secondary); }
+.dir-chevron { color: var(--ink-muted); }
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 900px) {
-  .stat-grid,
-  .shortcut-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 560px) {
-  .page-hero {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+  .kpi-strip, .admin-split { grid-template-columns: 1fr; }
+  .kpi-cell { border-right: none; border-bottom: 1px solid var(--border-hairline); }
+  .kpi-cell:last-child { border-bottom: none; }
 }
 </style>

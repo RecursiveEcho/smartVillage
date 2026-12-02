@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref } from "vue";
+import { Plus } from "lucide-vue-next";
 
 import {
   createVillageParty,
@@ -10,6 +11,7 @@ import {
 } from "@/services/villageParty.api";
 import { showFlash } from "@/shared/ui/flash";
 import { formatDate } from "@/shared/utils/format";
+import SlideDrawer from "@/shared/ui/SlideDrawer.vue";
 
 const rows = ref([]);
 const loading = ref(false);
@@ -17,26 +19,14 @@ const current = ref(1);
 const pages = ref(1);
 const size = 10;
 
-const filters = reactive({
-  orgName: "",
-  orgType: "",
-  secretaryName: "",
-});
-
+const filters = reactive({ orgName: "", orgType: "", secretaryName: "" });
 const ORG_TYPES = ["党支部", "党总支"];
 
 const showForm = ref(false);
 const saving = ref(false);
 const formError = ref("");
 const editId = ref(null);
-const form = reactive({
-  orgName: "",
-  orgType: "",
-  secretaryName: "",
-  memberCount: "",
-  contactPhone: "",
-  remark: "",
-});
+const form = reactive({ orgName: "", orgType: "", secretaryName: "", memberCount: "", contactPhone: "", remark: "" });
 
 const showDetail = ref(false);
 const detailLoading = ref(false);
@@ -82,10 +72,7 @@ async function load(page = 1) {
   }
 }
 
-function handleSearch() {
-  load(1);
-}
-
+function handleSearch() { load(1); }
 function handleReset() {
   filters.orgName = "";
   filters.orgType = "";
@@ -117,10 +104,7 @@ async function openEdit(row) {
   }
 }
 
-function closeForm() {
-  showForm.value = false;
-  editId.value = null;
-}
+function closeForm() { showForm.value = false; editId.value = null; }
 
 async function submitForm() {
   formError.value = "";
@@ -128,7 +112,6 @@ async function submitForm() {
     formError.value = "请输入党组织名称";
     return;
   }
-
   saving.value = true;
   try {
     const nextPage = editId.value ? current.value : 1;
@@ -184,19 +167,22 @@ onMounted(() => load());
         <h2>党建组织信息</h2>
         <p>维护党组织名称、组织类型、书记、党员人数和联系方式，用于基层组织治理。</p>
       </div>
-      <button class="sv-btn sv-btn--primary" @click="openCreate">新增组织</button>
+      <button type="button" class="sv-btn sv-btn--primary sv-btn--pill" @click="openCreate">
+        <Plus :size="15" />
+        <span>新增组织</span>
+      </button>
     </div>
 
     <div class="sv-card filter-card">
-      <div class="sv-filter-bar">
+      <div class="sv-filter-bar" style="margin-bottom: 0">
         <input v-model="filters.orgName" class="sv-input filter-input" placeholder="党组织名称" />
         <select v-model="filters.orgType" class="sv-select filter-select">
           <option value="">全部类型</option>
           <option v-for="item in ORG_TYPES" :key="item" :value="item">{{ item }}</option>
         </select>
         <input v-model="filters.secretaryName" class="sv-input filter-input" placeholder="书记姓名" />
-        <button class="sv-btn sv-btn--secondary sv-btn--sm" @click="handleSearch">筛选</button>
-        <button class="sv-btn sv-btn--ghost sv-btn--sm" @click="handleReset">重置</button>
+        <button type="button" class="sv-btn sv-btn--secondary sv-btn--sm" @click="handleSearch">筛选</button>
+        <button type="button" class="sv-btn sv-btn--ghost sv-btn--sm" @click="handleReset">重置</button>
       </div>
     </div>
 
@@ -222,12 +208,12 @@ onMounted(() => load());
               <td><strong>{{ row.orgName }}</strong></td>
               <td>{{ row.orgType || "-" }}</td>
               <td>{{ row.secretaryName || "-" }}</td>
-              <td>{{ row.memberCount ?? "-" }}</td>
-              <td>{{ formatDate(row.createTime) }}</td>
+              <td class="sv-tabular">{{ row.memberCount ?? "-" }}</td>
+              <td class="sv-tabular">{{ formatDate(row.createTime) }}</td>
               <td class="col-actions">
-                <button class="sv-btn sv-btn--ghost sv-btn--sm" @click="viewDetail(row)">查看</button>
-                <button class="sv-btn sv-btn--ghost sv-btn--sm" @click="openEdit(row)">编辑</button>
-                <button class="sv-btn sv-btn--ghost sv-btn--sm danger-text" @click="removeRow(row)">删除</button>
+                <button type="button" class="sv-btn sv-btn--ghost sv-btn--sm" @click="viewDetail(row)">查看</button>
+                <button type="button" class="sv-btn sv-btn--ghost sv-btn--sm" @click="openEdit(row)">编辑</button>
+                <button type="button" class="sv-btn sv-btn--ghost sv-btn--sm danger-text" @click="removeRow(row)">删除</button>
               </td>
             </tr>
           </tbody>
@@ -236,163 +222,67 @@ onMounted(() => load());
       <div v-if="!rows.length" class="sv-empty">暂无党建组织信息</div>
     </div>
 
-    <div class="sv-pager" v-if="pages > 1">
+    <div v-if="pages > 1" class="sv-pager">
       <button :disabled="current <= 1" @click="load(current - 1)">上一页</button>
       <span class="sv-pager-current">{{ current }}</span>
       <span class="sv-pager-total">/ {{ pages }}</span>
       <button :disabled="current >= pages" @click="load(current + 1)">下一页</button>
     </div>
 
-    <div v-if="showForm" class="sv-modal-mask" @click.self="closeForm">
-      <div class="sv-modal sv-modal--lg">
-        <div class="sv-modal-header">
-          <h3>{{ editId ? "编辑党建组织信息" : "新增党建组织信息" }}</h3>
-          <button class="sv-modal-close" @click="closeForm">✕</button>
+    <SlideDrawer :open="showForm" :title="editId ? '编辑党建组织信息' : '新增党建组织信息'" width="540px" @close="closeForm">
+      <div class="form-grid">
+        <div class="sv-form-group"><label class="sv-form-label required">党组织名称</label><input v-model="form.orgName" class="sv-input" placeholder="请输入党组织名称" /></div>
+        <div class="sv-form-group">
+          <label class="sv-form-label">组织类型</label>
+          <select v-model="form.orgType" class="sv-select">
+            <option value="">未填写</option>
+            <option v-for="item in ORG_TYPES" :key="item" :value="item">{{ item }}</option>
+          </select>
         </div>
-        <div class="sv-modal-body">
-          <div class="form-grid">
-            <div class="sv-form-group">
-              <label class="sv-form-label required">党组织名称</label>
-              <input v-model="form.orgName" class="sv-input" placeholder="请输入党组织名称" />
-            </div>
-            <div class="sv-form-group">
-              <label class="sv-form-label">组织类型</label>
-              <select v-model="form.orgType" class="sv-select">
-                <option value="">未填写</option>
-                <option v-for="item in ORG_TYPES" :key="item" :value="item">{{ item }}</option>
-              </select>
-            </div>
-            <div class="sv-form-group">
-              <label class="sv-form-label">书记姓名</label>
-              <input v-model="form.secretaryName" class="sv-input" placeholder="请输入书记姓名" />
-            </div>
-            <div class="sv-form-group">
-              <label class="sv-form-label">党员人数</label>
-              <input v-model="form.memberCount" type="number" min="0" class="sv-input" placeholder="请输入人数" />
-            </div>
-            <div class="sv-form-group form-grid-full">
-              <label class="sv-form-label">联系电话</label>
-              <input v-model="form.contactPhone" class="sv-input" placeholder="请输入联系电话" />
-            </div>
-          </div>
-          <div class="sv-form-group form-group-top">
-            <label class="sv-form-label">备注</label>
-            <textarea v-model="form.remark" class="sv-textarea" rows="3" placeholder="可补充组织说明"></textarea>
-          </div>
-          <p v-if="formError" class="modal-error">{{ formError }}</p>
-        </div>
-        <div class="sv-modal-footer">
-          <button class="sv-btn sv-btn--secondary" @click="closeForm">取消</button>
-          <button class="sv-btn sv-btn--primary" :disabled="saving" @click="submitForm">
-            {{ saving ? "保存中..." : editId ? "保存修改" : "确认新增" }}
-          </button>
-        </div>
+        <div class="sv-form-group"><label class="sv-form-label">书记姓名</label><input v-model="form.secretaryName" class="sv-input" placeholder="请输入书记姓名" /></div>
+        <div class="sv-form-group"><label class="sv-form-label">党员人数</label><input v-model="form.memberCount" type="number" min="0" class="sv-input" placeholder="请输入人数" /></div>
+        <div class="sv-form-group form-grid-full"><label class="sv-form-label">联系电话</label><input v-model="form.contactPhone" class="sv-input" placeholder="请输入联系电话" /></div>
       </div>
-    </div>
+      <div class="sv-form-group"><label class="sv-form-label">备注</label><textarea v-model="form.remark" class="sv-textarea" rows="3" placeholder="可补充组织说明"></textarea></div>
+      <p v-if="formError" class="sv-alert">{{ formError }}</p>
+      <template #footer>
+        <button type="button" class="sv-btn sv-btn--secondary" @click="closeForm">取消</button>
+        <button type="button" class="sv-btn sv-btn--primary" :disabled="saving" @click="submitForm">
+          {{ saving ? "保存中..." : editId ? "保存修改" : "确认新增" }}
+        </button>
+      </template>
+    </SlideDrawer>
 
-    <div v-if="showDetail" class="sv-modal-mask" @click.self="showDetail = false">
-      <div class="sv-modal sv-modal--lg">
-        <div class="sv-modal-header">
-          <h3>党建组织详情</h3>
-          <button class="sv-modal-close" @click="showDetail = false">✕</button>
-        </div>
-        <div class="sv-modal-body">
-          <div v-if="detailLoading" class="sv-loading-inline"><span class="sv-spinner" /> 加载中...</div>
-          <div v-else-if="detailData" class="detail-grid">
-            <div class="detail-item"><span>党组织名称</span><strong>{{ detailData.orgName || "-" }}</strong></div>
-            <div class="detail-item"><span>组织类型</span><strong>{{ detailData.orgType || "-" }}</strong></div>
-            <div class="detail-item"><span>书记姓名</span><strong>{{ detailData.secretaryName || "-" }}</strong></div>
-            <div class="detail-item"><span>党员人数</span><strong>{{ detailData.memberCount ?? "-" }}</strong></div>
-            <div class="detail-item detail-item--full"><span>联系电话</span><strong>{{ detailData.contactPhone || "-" }}</strong></div>
-            <div class="detail-item detail-item--full"><span>备注</span><strong>{{ detailData.remark || "-" }}</strong></div>
-          </div>
-        </div>
-        <div class="sv-modal-footer">
-          <button class="sv-btn sv-btn--secondary" @click="showDetail = false">关闭</button>
-        </div>
+    <SlideDrawer :open="showDetail" title="党建组织详情" width="500px" @close="showDetail = false">
+      <div v-if="detailLoading" class="sv-loading-inline"><span class="sv-spinner" /> 加载中...</div>
+      <div v-else-if="detailData" class="detail-grid">
+        <div class="detail-item"><span>党组织名称</span><strong>{{ detailData.orgName || "-" }}</strong></div>
+        <div class="detail-item"><span>组织类型</span><strong>{{ detailData.orgType || "-" }}</strong></div>
+        <div class="detail-item"><span>书记姓名</span><strong>{{ detailData.secretaryName || "-" }}</strong></div>
+        <div class="detail-item"><span>党员人数</span><strong class="sv-tabular">{{ detailData.memberCount ?? "-" }}</strong></div>
+        <div class="detail-item detail-item--full"><span>联系电话</span><strong class="sv-tabular">{{ detailData.contactPhone || "-" }}</strong></div>
+        <div class="detail-item detail-item--full"><span>备注</span><strong>{{ detailData.remark || "-" }}</strong></div>
       </div>
-    </div>
+      <template #footer>
+        <button type="button" class="sv-btn sv-btn--secondary" @click="showDetail = false">关闭</button>
+      </template>
+    </SlideDrawer>
   </div>
 </template>
 
 <style scoped>
-.filter-card {
-  margin-bottom: 16px;
-}
-
-.filter-input {
-  width: 220px;
-}
-
-.filter-select {
-  min-width: 140px;
-}
-
-.danger-text {
-  color: var(--danger);
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 14px;
-}
-
-.form-grid-full {
-  grid-column: 1 / -1;
-}
-
-.form-group-top {
-  align-items: flex-start;
-}
-
-.modal-error {
-  margin: 0;
-  color: var(--danger);
-  font-size: 13px;
-  text-align: center;
-}
-
-.detail-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.detail-item {
-  display: grid;
-  gap: 6px;
-  padding: 14px;
-  border-radius: 8px;
-  background: var(--field-50);
-  border: 1px solid var(--border-color);
-}
-
-.detail-item span {
-  color: var(--text-placeholder);
-  font-size: 12px;
-}
-
-.detail-item strong {
-  color: var(--text-primary);
-  font-size: 14px;
-  line-height: 1.7;
-  word-break: break-word;
-}
-
-.detail-item--full {
-  grid-column: 1 / -1;
-}
-
+.filter-card { margin-bottom: 16px; padding: 14px 16px; }
+.filter-input { width: 210px; }
+.filter-select { min-width: 140px; }
+.danger-text { color: var(--status-danger); }
+.form-grid, .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.form-grid-full, .detail-item--full { grid-column: 1 / -1; }
+.detail-grid { gap: 10px; }
+.detail-item { padding: 12px 14px; border-radius: 10px; background: var(--surface-subtle); }
+.detail-item span { display: block; color: var(--ink-muted); font-size: 12px; margin-bottom: 4px; }
+.detail-item strong { color: var(--ink-primary); font-size: 13.5px; word-break: break-word; }
 @media (max-width: 900px) {
-  .form-grid,
-  .detail-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .filter-input,
-  .filter-select {
-    width: 100%;
-  }
+  .form-grid, .detail-grid { grid-template-columns: 1fr; }
+  .filter-input, .filter-select { width: 100%; }
 }
 </style>

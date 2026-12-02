@@ -1,5 +1,7 @@
 <script setup>
 import { onMounted, ref } from "vue";
+import { RouterLink } from "vue-router";
+import { ArrowLeft } from "lucide-vue-next";
 
 import { getCurrentUser } from "@/services/auth.api";
 import { currentUser } from "@/shared/auth/session";
@@ -8,11 +10,20 @@ import { formatDate } from "@/shared/utils/format";
 const loading = ref(true);
 const user = ref(null);
 const error = ref("");
+const avatarBroken = ref(false);
 
 const ROLE_LABEL = { ADMIN: "管理员", CADRE: "村干部", VILLAGER: "村民" };
 
 function roleLabel(r) {
   return ROLE_LABEL[r?.replace(/^ROLE_/i, "").toUpperCase()] ?? r ?? "-";
+}
+
+function workbenchPath(r) {
+  const normalized = r?.replace(/^ROLE_/i, "").toUpperCase();
+  if (normalized === "ADMIN") return "/admin";
+  if (normalized === "CADRE") return "/cadre";
+  if (normalized === "VILLAGER") return "/village";
+  return "/";
 }
 
 onMounted(async () => {
@@ -28,87 +39,114 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="sv-page-shell profile-page">
-    <div class="sv-page-head">
+  <div class="sv-page-shell profile-shell">
+    <header class="sv-page-head">
       <div>
-        <p>账户中心</p>
-        <h1>个人资料</h1>
+        <h1>账号设置</h1>
+        <span>核对当前登录账号的角色权限与基本信息。</span>
       </div>
-      <span>这里显示当前登录账号的身份信息，便于确认权限和后续办理记录。</span>
-    </div>
+      <RouterLink
+        v-if="user?.role"
+        :to="workbenchPath(user.role)"
+        class="sv-btn sv-btn--secondary sv-btn--sm"
+      >
+        <ArrowLeft :size="14" />
+        <span>返回所属工作台</span>
+      </RouterLink>
+    </header>
 
     <div v-if="loading" class="sv-loading-inline"><span class="sv-spinner" /> 加载中...</div>
+    <div v-else-if="error" class="sv-alert">{{ error }}</div>
 
-    <div v-else-if="error" class="sv-empty">{{ error }}</div>
-
-    <div v-else class="sv-card profile-card">
-      <div class="profile-header">
+    <section v-else class="settings-panel">
+      <div class="settings-top">
         <div class="avatar">
-          <img v-if="user?.avatar" :src="user.avatar" alt="头像" />
-          <span v-else class="avatar-fallback">{{ (user?.username || "U")[0].toUpperCase() }}</span>
+          <img
+            v-if="user?.avatar && !avatarBroken"
+            :src="user.avatar"
+            alt="头像"
+            @error="avatarBroken = true"
+          />
+          <span v-else>{{ (user?.username || "U")[0].toUpperCase() }}</span>
         </div>
-        <div class="profile-meta">
+        <div>
           <h2>{{ user?.username }}</h2>
-          <span class="sv-tag" :class="roleLabel(user?.role) === '管理员' ? 'sv-tag--approved' : roleLabel(user?.role) === '村干部' ? 'sv-tag--processing' : 'sv-tag--draft'">
+          <span
+            class="sv-tag"
+            :class="
+              roleLabel(user?.role) === '管理员'
+                ? 'sv-tag--approved'
+                : roleLabel(user?.role) === '村干部'
+                  ? 'sv-tag--processing'
+                  : 'sv-tag--draft'
+            "
+          >
             {{ roleLabel(user?.role) }}
           </span>
         </div>
       </div>
 
-      <div class="profile-fields">
-        <div class="field">
-          <span class="field-label">用户 ID</span>
-          <span class="field-value">{{ user?.id }}</span>
+      <div class="settings-rows">
+        <div class="setting-row">
+          <span>用户 ID</span>
+          <strong class="sv-mono">{{ user?.id }}</strong>
         </div>
-        <div class="field">
-          <span class="field-label">用户名</span>
-          <span class="field-value">{{ user?.username }}</span>
+        <div class="setting-row">
+          <span>用户名</span>
+          <strong>{{ user?.username }}</strong>
         </div>
-        <div class="field">
-          <span class="field-label">角色</span>
-          <span class="field-value">{{ roleLabel(user?.role) }}</span>
+        <div class="setting-row">
+          <span>所属角色</span>
+          <strong>{{ roleLabel(user?.role) }}</strong>
         </div>
-        <div v-if="user?.phone" class="field">
-          <span class="field-label">手机号</span>
-          <span class="field-value">{{ user.phone }}</span>
+        <div v-if="user?.phone" class="setting-row">
+          <span>手机号</span>
+          <strong class="sv-tabular">{{ user.phone }}</strong>
         </div>
-        <div v-if="user?.createTime" class="field">
-          <span class="field-label">注册时间</span>
-          <span class="field-value">{{ formatDate(user.createTime) }}</span>
+        <div v-if="user?.createTime" class="setting-row">
+          <span>注册时间</span>
+          <strong class="sv-tabular">{{ formatDate(user.createTime) }}</strong>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.profile-page {
-  max-width: 560px;
+.profile-shell {
+  max-width: 660px;
 }
 
-.profile-card {
-  padding: 32px;
+.settings-panel {
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-bento);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
 }
 
-.profile-header {
+.settings-top {
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border-color);
-  margin-bottom: 24px;
+  gap: 16px;
+  padding: 24px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--surface-subtle);
 }
 
 .avatar {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
   overflow: hidden;
-  background: var(--forest-800);
-  flex-shrink: 0;
+  background: var(--surface-obsidian);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .avatar img {
@@ -117,54 +155,37 @@ onMounted(async () => {
   object-fit: cover;
 }
 
-.avatar-fallback {
-  color: #fff;
-  font-size: 28px;
-  font-weight: 700;
+.settings-top h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 720;
 }
 
-.profile-meta h2 {
-  margin: 0 0 8px;
-  font-size: 22px;
-  font-weight: 700;
+.settings-rows {
+  padding: 6px 24px;
 }
 
-.profile-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.field {
+.setting-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border-color);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-hairline);
 }
 
-.field:last-child {
+.setting-row:last-child {
   border-bottom: none;
 }
 
-.field-label {
-  width: 80px;
-  flex-shrink: 0;
-  font-size: 13px;
-  color: var(--text-placeholder);
-  text-align: right;
+.setting-row span {
+  font-size: 13.5px;
+  color: var(--ink-secondary);
 }
 
-.field-value {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-@media (max-width: 480px) {
-  .profile-card { padding: 20px; }
-  .profile-header { flex-direction: column; text-align: center; }
-  .field { flex-direction: column; align-items: flex-start; gap: 4px; }
-  .field-label { text-align: left; width: auto; }
+.setting-row strong {
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--ink-primary);
 }
 </style>

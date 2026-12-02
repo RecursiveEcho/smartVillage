@@ -1,6 +1,14 @@
 <script setup>
 import { onMounted } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
+import {
+  Bot,
+  ClipboardList,
+  Home,
+  LogOut,
+  MessagesSquare,
+  PlusCircle,
+} from "lucide-vue-next";
 
 import { logout as apiLogout } from "@/services/auth.api";
 import { currentUser, ensureUser, invalidateUserCache } from "@/shared/auth/session";
@@ -10,10 +18,11 @@ const route = useRoute();
 const router = useRouter();
 
 const menu = [
-  { to: "/village", label: "服务首页", exact: true },
-  { to: "/village/tickets", label: "我的工单", match: "tickets" },
-  { to: "/village/tickets/new", label: "提交工单", match: "new" },
-  { to: "/village/messages", label: "我的留言" },
+  { to: "/village", label: "服务首页", short: "首页", icon: Home, exact: true },
+  { to: "/village/tickets", label: "我的工单", short: "工单", icon: ClipboardList, match: "tickets" },
+  { to: "/village/tickets/new", label: "提交工单", short: "提单", icon: PlusCircle, match: "new" },
+  { to: "/village/messages", label: "我的留言", short: "留言", icon: MessagesSquare },
+  { to: "/assistant", label: "AI 核验", short: "AI", icon: Bot },
 ];
 
 function tabActive(item) {
@@ -44,12 +53,16 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="village-layout">
-    <header class="topbar">
+  <div class="village-shell">
+    <header class="village-topbar">
       <div class="top-inner">
         <RouterLink to="/" class="brand-link">
-          <span class="brand-mark">SV</span>
-          <span>返回门户</span>
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none">
+              <path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1v-8.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span>村民中心</span>
         </RouterLink>
 
         <nav class="tabs" aria-label="村民中心导航">
@@ -60,17 +73,21 @@ async function handleLogout() {
             class="tab"
             :class="{ on: tabActive(m) }"
           >
-            {{ m.label }}
+            <component :is="m.icon" :size="14" :stroke-width="1.9" />
+            <span>{{ m.label }}</span>
           </RouterLink>
         </nav>
 
         <div class="user-actions">
-          <RouterLink to="/profile" class="avatar-link" title="个人中心">
+          <RouterLink to="/profile" class="avatar-link" title="账号设置">
             <img v-if="currentUser?.avatar" :src="currentUser.avatar" alt="" class="avatar-img" />
-            <span v-else class="avatar-placeholder">{{ (currentUser?.username || "?")[0] }}</span>
+            <span v-else class="avatar-placeholder">{{ (currentUser?.username || "?")[0].toUpperCase() }}</span>
           </RouterLink>
           <span class="username">{{ currentUser?.username }}</span>
-          <button class="sv-btn sv-btn--sm sv-btn--secondary" @click="handleLogout">退出</button>
+          <button type="button" class="sv-btn sv-btn--ghost sv-btn--sm" @click="handleLogout">
+            <LogOut :size="14" />
+            <span>退出</span>
+          </button>
         </div>
       </div>
     </header>
@@ -78,102 +95,118 @@ async function handleLogout() {
     <main class="main">
       <RouterView />
     </main>
+
+    <!-- Mobile Sticky Bottom Tabbar -->
+    <nav class="mobile-dock" aria-label="移动端快捷导航">
+      <RouterLink
+        v-for="m in menu"
+        :key="m.to"
+        :to="m.to"
+        class="dock-item"
+        :class="{ on: tabActive(m) }"
+      >
+        <component :is="m.icon" :size="18" :stroke-width="1.9" />
+        <span>{{ m.short }}</span>
+      </RouterLink>
+    </nav>
   </div>
 </template>
 
 <style scoped>
-.village-layout {
+.village-shell {
   min-height: 100vh;
-  background:
-    linear-gradient(180deg, rgba(233, 241, 235, 0.72), rgba(244, 247, 242, 1) 260px),
-    var(--bg-page);
   display: flex;
   flex-direction: column;
+  background: var(--surface-canvas);
 }
 
-.topbar {
+.village-topbar {
   position: sticky;
   top: 0;
-  z-index: 30;
-  background: rgba(255, 255, 255, 0.92);
-  border-bottom: 1px solid var(--border-color);
-  backdrop-filter: blur(14px);
+  z-index: 40;
+  background: rgba(251, 251, 253, 0.85);
+  backdrop-filter: saturate(180%) blur(18px);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .top-inner {
   max-width: 1120px;
-  width: calc(100% - 32px);
-  min-height: 66px;
+  width: calc(100% - 40px);
+  height: 56px;
   margin: 0 auto;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
 }
 
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  color: var(--text-primary);
-  text-decoration: none;
+  gap: 10px;
+  color: var(--ink-primary);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   flex-shrink: 0;
-  font-weight: 760;
 }
 
 .brand-mark {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
+  background: var(--ink-primary);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--forest-900);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 850;
 }
 
 .tabs {
-  flex: 1;
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
-  justify-content: center;
 }
 
 .tab {
-  min-height: 36px;
   display: inline-flex;
   align-items: center;
-  padding: 0 13px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  text-decoration: none;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 560;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
-.tab:hover,
+.tab:hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--ink-primary);
+}
+
 .tab.on {
-  color: var(--forest-900);
-  background: var(--field-100);
-  text-decoration: none;
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font-weight: 640;
+  box-shadow: 0 1px 3px rgba(10, 11, 14, 0.08), 0 0 0 1px var(--border-hairline);
 }
 
 .user-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .avatar-link {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   overflow: hidden;
-  border: 1px solid var(--border-color);
-  flex-shrink: 0;
+  border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -188,60 +221,78 @@ async function handleLogout() {
 .avatar-placeholder {
   width: 100%;
   height: 100%;
-  background: var(--field-100);
-  color: var(--forest-800);
+  background: var(--surface-obsidian);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .username {
-  font-size: 14px;
-  color: var(--text-primary);
-  font-weight: 760;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
 
 .main {
   flex: 1;
-  padding: 28px 16px 44px;
-  width: 100%;
-  max-width: 1120px;
+  width: min(1060px, calc(100% - 40px));
   margin: 0 auto;
+  padding: 32px 0 64px;
 }
 
-@media (max-width: 780px) {
-  .top-inner {
-    align-items: flex-start;
-    flex-wrap: wrap;
-    padding: 12px 0;
-  }
-
-  .tabs {
-    order: 3;
-    width: 100%;
-    justify-content: flex-start;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-  }
-
-  .user-actions {
-    margin-left: auto;
-  }
+.mobile-dock {
+  display: none;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 768px) {
   .top-inner {
-    width: calc(100% - 24px);
+    width: calc(100% - 28px);
   }
 
+  .tabs,
   .username {
     display: none;
   }
 
   .main {
-    padding: 18px 12px 32px;
+    width: calc(100% - 28px);
+    padding: 20px 0 84px;
+  }
+
+  .mobile-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    height: 60px;
+    padding: 0 8px;
+    background: rgba(251, 251, 253, 0.94);
+    backdrop-filter: saturate(180%) blur(18px);
+    border-top: 1px solid var(--border-hairline);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+  }
+
+  .dock-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--ink-secondary);
+    font-size: 11px;
+    font-weight: 560;
+    padding: 6px 0;
+  }
+
+  .dock-item.on {
+    color: var(--accent-cobalt);
+    font-weight: 680;
   }
 }
 </style>

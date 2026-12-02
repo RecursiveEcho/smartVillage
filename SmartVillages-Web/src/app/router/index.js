@@ -33,6 +33,14 @@ const publicRoutes = [
         },
       },
       {
+        path: "assistant",
+        name: "AiAssistant",
+        component: () => import("@/pages/public/AiAssistantPage.vue"),
+        meta: {
+          title: "AI 公告助手",
+        },
+      },
+      {
         path: "profile",
         name: "Profile",
         component: () => import("@/pages/public/ProfilePage.vue"),

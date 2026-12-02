@@ -1,5 +1,7 @@
 <script setup>
 import { onMounted, ref } from "vue";
+import { RouterLink } from "vue-router";
+import { MessagesSquare } from "lucide-vue-next";
 
 import { getMyInteractionMessagePage } from "@/services/interaction.api";
 import { formatDate } from "@/shared/utils/format";
@@ -32,8 +34,12 @@ onMounted(() => load());
     <div class="sv-manager-head">
       <div>
         <h2>我的留言</h2>
-        <p>查看已提交留言和村委会回复。</p>
+        <p>查看已提交留言与村干部回复状态。</p>
       </div>
+      <RouterLink to="/interactions" class="sv-btn sv-btn--primary sv-btn--pill">
+        <MessagesSquare :size="15" />
+        <span>发表新留言</span>
+      </RouterLink>
     </div>
 
     <div v-if="loading" class="sv-loading-inline"><span class="sv-spinner" /> 加载中...</div>
@@ -44,9 +50,9 @@ onMounted(() => load());
           <thead>
             <tr>
               <th class="col-num">ID</th>
-              <th>内容</th>
+              <th>留言内容</th>
               <th>状态</th>
-              <th>时间</th>
+              <th>提交时间</th>
             </tr>
           </thead>
           <tbody>
@@ -54,19 +60,29 @@ onMounted(() => load());
               <td class="col-num">{{ r.id }}</td>
               <td class="content-cell">{{ r.content }}</td>
               <td>
-                <span class="sv-tag" :class="r.status === 0 ? 'sv-tag--pending' : r.status === 1 ? 'sv-tag--processing' : 'sv-tag--approved'">
-                  {{ {0:'待处理',1:'处理中',2:'已回复'}[r.status] ?? r.status }}
+                <span
+                  class="sv-tag"
+                  :class="
+                    r.status === 0
+                      ? 'sv-tag--pending'
+                      : r.status === 1
+                        ? 'sv-tag--processing'
+                        : 'sv-tag--approved'
+                  "
+                >
+                  {{ { 0: "待处理", 1: "处理中", 2: "已回复" }[r.status] ?? r.status }}
                 </span>
               </td>
-              <td>{{ formatDate(r.createTime) }}</td>
+              <td class="sv-tabular">{{ formatDate(r.createTime) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
-    <div v-else class="sv-empty">暂无留言，可在互动交流页提交反馈</div>
 
-    <div class="sv-pager" v-if="pages > 1">
+    <div v-else class="sv-card sv-empty">暂无留言，可在互动交流页提交反馈</div>
+
+    <div v-if="pages > 1" class="sv-pager">
       <button :disabled="current <= 1" @click="load(current - 1)">上一页</button>
       <span class="sv-pager-current">{{ current }}</span>
       <span class="sv-pager-total">/ {{ pages }}</span>
@@ -76,5 +92,10 @@ onMounted(() => load());
 </template>
 
 <style scoped>
-.content-cell { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.content-cell {
+  max-width: 380px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 </style>

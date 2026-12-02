@@ -13,7 +13,7 @@ export function fetchCadreFeaturePage(params) {
 }
 
 export function fetchCadreFeatureDetail(id) {
-  return http.get(`/cadre/features/${id}`);
+  return http.get(`/features/${id}`);
 }
 
 export function updateCadreFeature(id, payload) {
