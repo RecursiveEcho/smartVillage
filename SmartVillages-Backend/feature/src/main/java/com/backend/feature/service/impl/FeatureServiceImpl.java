@@ -107,7 +107,7 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
           cached.getRecords() != null ? cached.getRecords() : Collections.emptyList();
       Page<FeatureVO> hit = new Page<>(cached.getCurrent(), cached.getSize(), cached.getTotal());
       hit.setRecords(rows);
-      enrivchUsernames(rows);
+      enrichUsernames(rows);
       return hit;
     }
     LambdaQueryWrapper<FeatureEntity> wrapper =
@@ -127,7 +127,7 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
     toSave.setPages(entityPage.getPages());
     redisJsonCacheTool.setListCacheObject(listKey, toSave);
     IPage<FeatureVO> result = entityPage.convert(this::toVo);
-    enrivchUsernames(result.getRecords());
+    enrichUsernames(result.getRecords());
     return result;
   }
 
@@ -136,36 +136,40 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
   @Transactional(rollbackFor = Exception.class)
   public FeatureVO getFeatureDetail(Long id) {
     String cacheKey = CacheKeyUtils.detailKey(CACHE_KEY_PREFIX, id);
-    FeatureVO fromCache = redisJsonCacheTool.getObject(cacheKey, FeatureVO.class,()->{
-        FeatureEntity entity = getById(id);
-        if (entity == null || !Objects.equals(entity.getStatus(), 1)) {
-          return null;
-        }
-        return toVo(entity);
-    });
+    FeatureVO fromCache =
+        redisJsonCacheTool.getObject(
+            cacheKey,
+            FeatureVO.class,
+            () -> {
+              FeatureEntity entity = getById(id);
+              if (entity == null || !Objects.equals(entity.getStatus(), 1)) {
+                return null;
+              }
+              return toVo(entity);
+            });
     if (fromCache == null) {
       throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "乡村风采不存在");
     }
-      doViewCountBump(id, cacheKey, fromCache);
-      enrivchUsername(fromCache);
-      return fromCache;
+    bumpViewCount(id, cacheKey, fromCache);
+    enrichUsername(fromCache);
+    return fromCache;
   }
-   private void doViewCountBump(Long id, String cacheKey, FeatureVO vo) {
-  LambdaUpdateWrapper<FeatureEntity> bump =
-      new LambdaUpdateWrapper<FeatureEntity>()
-          .eq(FeatureEntity::getId, id)
-          .eq(FeatureEntity::getStatus, 1)
-          .setSql("view_count = IFNULL(view_count, 0) + 1");
-  int rows = featureMapper.update(null, bump);
-  if (rows <= 0) {
-    redisJsonCacheTool.delete(cacheKey);
-    throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "乡村风采不存在");
-  }
-  int current = vo.getViewCount() == null ? 0 : vo.getViewCount();
-  vo.setViewCount(current + 1);
-  redisJsonCacheTool.setObject(cacheKey, vo);
-}
 
+  private void bumpViewCount(Long id, String cacheKey, FeatureVO vo) {
+    LambdaUpdateWrapper<FeatureEntity> bump =
+        new LambdaUpdateWrapper<FeatureEntity>()
+            .eq(FeatureEntity::getId, id)
+            .eq(FeatureEntity::getStatus, 1)
+            .setSql("view_count = IFNULL(view_count, 0) + 1");
+    int rows = featureMapper.update(null, bump);
+    if (rows <= 0) {
+      redisJsonCacheTool.delete(cacheKey);
+      throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "乡村风采不存在");
+    }
+    int current = vo.getViewCount() == null ? 0 : vo.getViewCount();
+    vo.setViewCount(current + 1);
+    redisJsonCacheTool.setObject(cacheKey, vo);
+  }
 
   /** 上下架乡村风采。 */
   @Override
@@ -223,7 +227,7 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
           cached.getRecords() != null ? cached.getRecords() : Collections.emptyList();
       Page<FeatureVO> hit = new Page<>(cached.getCurrent(), cached.getSize(), cached.getTotal());
       hit.setRecords(rows);
-      enrivchUsernames(rows);
+      enrichUsernames(rows);
       return hit;
     }
     LambdaQueryWrapper<FeatureEntity> wrapper =
@@ -246,7 +250,7 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
     toSave.setPages(entityPage.getPages());
     redisJsonCacheTool.setListCacheObject(listKey, toSave);
     IPage<FeatureVO> result = entityPage.convert(this::toVo);
-    enrivchUsernames(result.getRecords());
+    enrichUsernames(result.getRecords());
     return result;
   }
 
@@ -259,43 +263,38 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
       String mediaUrl,
       String uploadedFileType,
       Integer operatorUserId) {
-    String lockKey = "lock:bindUpload:" + featureId;
-    String lockInstance = RedisDistributedLock.generateInstanceId();
-    boolean locked = redisDistributedLock.tryLock(lockKey, lockInstance);
-    if (!locked) {
-      throw new BusinessException(ErrorCode.SYSTEM_BUSY, "上传功能业务繁忙");
-    }
     if (featureId == null) {
       throw new BusinessException(ErrorCode.PARAM_INVALID, "风采 ID 不能为空");
     }
     if (!StringUtils.hasText(mediaUrl)) {
       throw new BusinessException(ErrorCode.PARAM_INVALID, "媒体 URL 不能为空");
     }
-    String s = slot == null ? "" : slot.trim().toUpperCase();
-    FeatureEntity entity = getById(featureId);
-    if (entity == null) {
-      throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "乡村风采不存在");
-    }
-    if (!Objects.equals(entity.getCreateUser(), operatorUserId)) {
-      throw new BusinessException(ErrorCode.NO_PERMISSION, "您没有权限操作此乡村风采");
+    String lockKey = "lock:bindUpload:" + featureId;
+    String lockInstance = RedisDistributedLock.generateInstanceId();
+    boolean locked = redisDistributedLock.tryLock(lockKey, lockInstance);
+    if (!locked) {
+      throw new BusinessException(ErrorCode.SYSTEM_BUSY, "上传功能业务繁忙");
     }
     try {
-      String ft = uploadedFileType == null ? "" : uploadedFileType.trim().toLowerCase();
-      switch (s) {
+      FeatureEntity entity = requireOwnedFeature(featureId, operatorUserId);
+      String normalizedSlot = slot == null ? "" : slot.trim().toUpperCase();
+      String normalizedFileType =
+          uploadedFileType == null ? "" : uploadedFileType.trim().toLowerCase();
+      switch (normalizedSlot) {
         case "COVER" -> {
-          if (!"image".equals(ft)) {
+          if (!"image".equals(normalizedFileType)) {
             throw new BusinessException(ErrorCode.PARAM_INVALID, "封面绑定仅支持图片（fileType=image）");
           }
           entity.setCover(mediaUrl);
         }
         case "VIDEO" -> {
-          if (!"video".equals(ft)) {
+          if (!"video".equals(normalizedFileType)) {
             throw new BusinessException(ErrorCode.PARAM_INVALID, "视频绑定仅支持视频（fileType=video）");
           }
           entity.setVideo(mediaUrl);
         }
         case "IMAGES_APPEND" -> {
-          if (!"image".equals(ft)) {
+          if (!"image".equals(normalizedFileType)) {
             throw new BusinessException(ErrorCode.PARAM_INVALID, "相册追加仅支持图片（fileType=image）");
           }
           entity.setImages(appendImagesJson(entity.getImages(), mediaUrl));
@@ -323,8 +322,9 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
         urls.add(trimmed);
       }
     }
-    if(!urls.contains(newUrl))
-    urls.add(newUrl);
+    if (!urls.contains(newUrl)) {
+      urls.add(newUrl);
+    }
     try {
       return objectMapper.writeValueAsString(urls);
     } catch (JsonProcessingException e) {
@@ -344,13 +344,7 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
       throw new BusinessException(ErrorCode.SYSTEM_BUSY, "乡村风采正在被修改，请稍后再试");
     }
     try {
-      FeatureEntity entity = getById(id);
-      if (entity == null) {
-        throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "乡村风采不存在");
-      }
-      if (!Objects.equals(entity.getCreateUser(), LoginUserContext.getAuthId(request))) {
-        throw new BusinessException(ErrorCode.NO_PERMISSION, "您没有权限操作此乡村风采");
-      }
+      FeatureEntity entity = requireOwnedFeature(id, LoginUserContext.getAuthId(request));
       entity.setTitle(dto.getTitle());
       entity.setContent(dto.getContent());
       entity.setType(dto.getType());
@@ -382,13 +376,7 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
       throw new BusinessException(ErrorCode.SYSTEM_BUSY, "乡村风采正在被操作，请稍后再试");
     }
     try {
-      FeatureEntity entity = getById(id);
-      if (entity == null) {
-        throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "乡村风采不存在");
-      }
-      if (!Objects.equals(entity.getCreateUser(), LoginUserContext.getAuthId(request))) {
-        throw new BusinessException(ErrorCode.NO_PERMISSION, "您没有权限操作此乡村风采");
-      }
+      requireOwnedFeature(id, LoginUserContext.getAuthId(request));
       removeById(id);
       evictDetailCache(id);
       bumpPublishedListCacheVersion();
@@ -448,12 +436,8 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
     if (!locked) {
       throw new BusinessException(ErrorCode.SYSTEM_BUSY, "乡村风采正在被审核，请稍后再试");
     }
-    FeatureEntity entity = getById(id);
-    // 如果实体不存在，则抛出异常
-    if (entity == null) {
-      throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "乡村风采不存在");
-    }
     try {
+      FeatureEntity entity = requireFeature(id);
       entity.setStatus(reviewStatus);
       updateById(entity);
       evictDetailCache(id);
@@ -478,6 +462,22 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
     redisJsonCacheTool.delete(CacheKeyUtils.detailKey(CACHE_KEY_PREFIX, id));
   }
 
+  private FeatureEntity requireFeature(Long id) {
+    FeatureEntity entity = getById(id);
+    if (entity == null) {
+      throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "乡村风采不存在");
+    }
+    return entity;
+  }
+
+  private FeatureEntity requireOwnedFeature(Long id, Integer operatorUserId) {
+    FeatureEntity entity = requireFeature(id);
+    if (!Objects.equals(entity.getCreateUser(), operatorUserId)) {
+      throw new BusinessException(ErrorCode.NO_PERMISSION, "您没有权限操作此乡村风采");
+    }
+    return entity;
+  }
+
   /** 转换为 VO。 */
   private FeatureVO toVo(FeatureEntity entity) {
     FeatureVO vo = new FeatureVO();
@@ -485,7 +485,7 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
     return vo;
   }
 
-  private void enrivchUsernames(List<FeatureVO> rows) {
+  private void enrichUsernames(List<FeatureVO> rows) {
     if (rows == null || rows.isEmpty()) {
       return;
     }
@@ -498,19 +498,18 @@ public class FeatureServiceImpl extends ServiceImpl<FeatureMapper, FeatureEntity
     if (ids.isEmpty()) {
       return;
     }
-    Map<Integer, String> idNoName = new HashMap<>();
-    idNoName.putAll(authUserQueryService.getUsernameMap(ids));
+    Map<Integer, String> idToName = authUserQueryService.getUsernameMap(ids);
     for (FeatureVO vo : rows) {
       if (vo.getCreateUser() != null) {
-        vo.setCreateUserName(idNoName.get(vo.getCreateUser()));
+        vo.setCreateUserName(idToName.get(vo.getCreateUser()));
       }
     }
   }
 
-  private void enrivchUsername(FeatureVO vo) {
+  private void enrichUsername(FeatureVO vo) {
     if (vo == null) {
       return;
     }
-    enrivchUsernames(Collections.singletonList(vo));
+    enrichUsernames(Collections.singletonList(vo));
   }
 }

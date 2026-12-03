@@ -111,6 +111,21 @@ public class RedisJsonCacheTool {
 
     if (redisDistributedLock.tryLock(lockKey, instance)) {
       try {
+        String cachedAfterLock = stringRedisTemplate.opsForValue().get(key);
+        if (cachedAfterLock != null) {
+          if (NULL_MARKER.equals(cachedAfterLock)) {
+            log.debug("redis cache null marker hit after lock, key={}", key);
+            return null;
+          }
+          try {
+            log.debug("redis cache hit after lock, key={}", key);
+            return objectMapper.readValue(cachedAfterLock, type);
+          } catch (JsonProcessingException e) {
+            log.warn("redis cache json parse failed after lock, key={}", key, e);
+            stringRedisTemplate.delete(key);
+            return null;
+          }
+        }
         log.debug("redis cache loader acquired lock, lockKey={}", lockKey);
         T result = loader.get();
         if (result == null) {
@@ -137,6 +152,9 @@ public class RedisJsonCacheTool {
     }
   }
 
+  /**
+   * 构建详情缓存的 TTL，带随机抖动。
+   */
   private Duration buildDetailCacheTtl() {
     if (detailJitterSeconds <= 0) {
       return Duration.ofMinutes(defaultTtlMinutes);

@@ -60,7 +60,7 @@ public interface VillageServiceTicketService extends IService<VillageServiceTick
    *
    * @param status 状态
    * @param serviceType 服务类型
-   * @param starTime 开始时间
+   * @param startTime 开始时间
    * @param endTime 结束时间
    * @param current 当前页
    * @param size 每页条数
@@ -71,7 +71,7 @@ public interface VillageServiceTicketService extends IService<VillageServiceTick
       Long size,
       String serviceType,
       Integer status,
-      LocalDateTime starTime,
+      LocalDateTime startTime,
       LocalDateTime endTime);
 
   /**

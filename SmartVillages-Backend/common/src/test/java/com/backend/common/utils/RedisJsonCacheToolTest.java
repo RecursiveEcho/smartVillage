@@ -409,6 +409,29 @@ class RedisJsonCacheToolTest {
     verify(valueOperations, times(3)).get(versionKey);
     verify(valueOperations, times(2)).setIfAbsent(eq(versionKey), anyString());
   }
+
+  @Test
+  // 首次未命中后，其他线程可能已经完成回写；获锁后应再次读取并跳过 loader
+  void getObject_whenCacheIsRebuiltBeforeLockAcquired_returnsRebuiltCacheWithoutCallingLoader()
+      throws Exception {
+    String key = "cache-key";
+    String json = "{\"id\":123}";
+    TestPojo expected = new TestPojo(123);
+
+    when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+    when(valueOperations.get(key)).thenReturn(null).thenReturn(json);
+    when(redisDistributedLock.tryLock(anyString(), anyString())).thenReturn(true);
+    when(objectMapper.readValue(json, TestPojo.class)).thenReturn(expected);
+
+    @SuppressWarnings("unchecked")
+    Supplier<TestPojo> loader = mock(Supplier.class);
+
+    TestPojo actual = redisJsonCacheTool.getObject(key, TestPojo.class, loader);
+    assertThat(actual).isSameAs(expected);
+    verify(loader, never()).get();
+    verify(valueOperations, times(2)).get(key);
+    verify(redisDistributedLock).unlock(anyString(), anyString());
+  }
   // ==================== 内部测试类 ====================
 
   static class TestPojo {

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T20:57:00+08:00",
+  "title": "Design System: SmartVillages 智慧乡村",
+  "extensions": {
+    "colorMeta": {
+      "alabaster-canvas": { "role": "neutral", "displayName": "Alabaster Canvas", "canonical": "#fbfbfd", "tonalRamp": ["#111216", "#2c2e35", "#525866", "#868c98", "#c8ccd4", "#e5e7eb", "#f4f4f6", "#fbfbfd"] },
+      "obsidian-focal": { "role": "secondary", "displayName": "Obsidian Focal", "canonical": "#0b0e14", "tonalRamp": ["#05070a", "#0b0e14", "#141923", "#1e2533", "#333d52", "#64748b", "#cbd5e1", "#f8fafc"] },
+      "precision-cobalt": { "role": "primary", "displayName": "Precision Cobalt", "canonical": "#2563eb", "tonalRamp": ["#0f2966", "#163b96", "#1d4ed8", "#2563eb", "#3b82f6", "#60a5fa", "#bfdbfe", "#eff6ff"] },
+      "emerald-ok": { "role": "tertiary", "displayName": "Verified Emerald", "canonical": "#059669", "tonalRamp": ["#023828", "#04573e", "#047857", "#059669", "#10b981", "#34d399", "#a7f3d0", "#ecfdf5"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Public portal opening thesis." },
+      "headline": { "displayName": "Headline", "purpose": "Portal and workbench page headers." },
+      "title": { "displayName": "Title", "purpose": "Bento tile and slide-drawer headings." },
+      "body": { "displayName": "Body", "purpose": "Standard interface and article reading copy." },
+      "label": { "displayName": "Label", "purpose": "Table headers, status pills, and navigation labels." },
+      "mono": { "displayName": "Mono", "purpose": "IDs, tabular timestamps, and API verification strings." }
+    },
+    "shadows": [
+      { "name": "subtle-resting", "value": "0 1px 2px rgba(10, 11, 14, 0.04)", "purpose": "Resting panels, tables, and secondary controls." },
+      { "name": "elevated-bento", "value": "0 4px 16px -4px rgba(10, 11, 14, 0.06), 0 1px 2px rgba(10, 11, 14, 0.03)", "purpose": "Main Bento hub cards and floating composer." },
+      { "name": "focal-spotlight", "value": "0 20px 44px -14px rgba(10, 11, 14, 0.14), 0 2px 6px rgba(10, 11, 14, 0.04)", "purpose": "Spotlight command bar, obsidian stage, and auth card." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Slide-drawer entrance and interactive tile lift." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "768px" },
+      { "name": "tablet", "value": "980px" },
+      { "name": "desktop", "value": "1200px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action trigger in obsidian ink.",
+      "html": "<button class=\"ds-btn-primary\">核验提问</button>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; justify-content:center; height:36px; padding:0 18px; border:none; border-radius:9999px; background:#0A0B0E; color:#fff; font-size:13.5px; font-weight:600; cursor:pointer; transition:all 0.16s cubic-bezier(0.16,1,0.3,1); } .ds-btn-primary:hover { background:#1E212B; transform:translateY(-1px); }"
+    },
+    {
+      "name": "Accent Cobalt Button",
+      "kind": "button",
+      "refersTo": "button-accent",
+      "description": "High-visibility citizen and AI verification CTA.",
+      "html": "<button class=\"ds-btn-accent\">提交民生工单</button>",
+      "css": ".ds-btn-accent { display:inline-flex; align-items:center; justify-content:center; height:36px; padding:0 18px; border:none; border-radius:9999px; background:#2563EB; color:#fff; font-size:13.5px; font-weight:600; cursor:pointer; transition:all 0.16s cubic-bezier(0.16,1,0.3,1); } .ds-btn-accent:hover { background:#1D4ED8; transform:translateY(-1px); }"
+    },
+    {
+      "name": "Segmented Switch",
+      "kind": "nav",
+      "refersTo": "button-secondary",
+      "description": "Linear-style segmented filter and role switcher.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-seg-btn active\">全部</button><button class=\"ds-seg-btn\">待受理</button><button class=\"ds-seg-btn\">已完成</button></div>",
+      "css": ".ds-seg { display:inline-flex; gap:2px; padding:3px; border-radius:10px; background:#F4F4F6; border:1px solid rgba(15,23,42,0.08); } .ds-seg-btn { border:none; background:transparent; color:#525866; padding:6px 12px; border-radius:7px; font-size:13px; font-weight:560; } .ds-seg-btn.active { background:#fff; color:#0A0B0E; font-weight:640; box-shadow:0 1px 2px rgba(10,11,14,0.04); }"
+    },
+    {
+      "name": "Status Dot Pill",
+      "kind": "chip",
+      "refersTo": "button-secondary",
+      "description": "Compact status pill with semantic 6px dot.",
+      "html": "<span class=\"ds-tag\"><i></i>已核验有效</span>",
+      "css": ".ds-tag { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:9999px; background:rgba(5,150,105,0.1); color:#059669; font-size:12px; font-weight:600; } .ds-tag i { width:6px; height:6px; border-radius:50%; background:currentColor; }"
+    },
+    {
+      "name": "Spotlight Command Input",
+      "kind": "input",
+      "refersTo": "input-default",
+      "description": "Floating AI announcement verification bar.",
+      "html": "<div class=\"ds-spot\"><input placeholder=\"输入村务或政策问题，实时核验最新公告…\" /><button>提问</button></div>",
+      "css": ".ds-spot { display:flex; align-items:center; gap:8px; padding:5px 5px 5px 16px; border-radius:9999px; background:#fff; border:1px solid rgba(15,23,42,0.12); box-shadow:0 12px 28px -10px rgba(10,11,14,0.12); } .ds-spot input { flex:1; border:none; background:transparent; font-size:14px; outline:none; } .ds-spot button { height:34px; padding:0 16px; border:none; border-radius:9999px; background:#0A0B0E; color:#fff; font-size:13px; font-weight:600; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Luminous Civic OS",
+    "overview": "SmartVillages translates grassroots village governance, livelihood ticket workflows, and live AI announcement verification into an Apple × Linear minimalist digital flagship.",
+    "keyCharacteristics": [
+      "Luminous alabaster canvas (#FBFBFD) with hairline structural separation",
+      "Monumental display typography paired with tabular operational data",
+      "Single obsidian focal stage (#0B0E14) for AI-to-Java verification",
+      "Right-hand SlideDrawer inspection & editing replacing stacked blocking modals"
+    ],
+    "rules": [
+      { "name": "The Restrained Signal Rule", "body": "Semantic colors appear exclusively inside 6px status dot pills and live verification indicators.", "section": "colors" }
+    ],
+    "dos": [
+      "Do pair list/table workflows with right-hand SlideDrawer inspectors so users retain list context.",
+      "Do use sv-tabular / sv-mono for IDs, dates, household codes, and API verification metadata.",
+      "Do keep headings clean and self-sufficient without decorative eyebrows or kickers above them."
+    ],
+    "donts": [
+      "Don't stack identical 4-column icon cards across consecutive sections.",
+      "Don't add one-sided colored left borders on rounded boxes or nest cards inside cards.",
+      "Don't fabricate quantitative metrics or hide AI service offline states."
+    ]
+  }
+}

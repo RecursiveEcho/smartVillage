@@ -14,8 +14,10 @@ import com.backend.common.result.Result;
 import com.backend.common.support.AuthUserQueryService;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 @Primary
+@Service
 @Component
 @RequiredArgsConstructor
 public class RemoteAuthUserQueryService implements AuthUserQueryService {

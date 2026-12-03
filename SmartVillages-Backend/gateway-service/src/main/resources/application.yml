@@ -32,8 +32,34 @@ spring:
           predicates:
             - Path=/announcements/**,/interactions/**,/cadre/**,/villager/**,/public/**,/features/**
 
+        # 前端 axios baseURL 为 /api，必须先于 /api/** 命中，否则 login/me/media 会被 StripPrefix 后打到 business-service
+        - id: auth-service-api
+          uri: lb://auth-service
+          order: 0
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - StripPrefix=1
+
+        - id: admin-service-api
+          uri: lb://admin-service
+          order: 0
+          predicates:
+            - Path=/api/admin/**
+          filters:
+            - StripPrefix=1
+
+        - id: media-service-api
+          uri: lb://media-service
+          order: 0
+          predicates:
+            - Path=/api/media/**
+          filters:
+            - StripPrefix=1
+
         - id: business-service
           uri: lb://business-service
+          order: 10
           predicates:
             - Path=/api/**
           filters:

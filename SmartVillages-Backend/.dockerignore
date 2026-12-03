@@ -1,0 +1,16 @@
+**/target
+**/target_*
+**/logs
+**/*.log
+**/.env
+**/.env.*
+**/.idea
+**/.git
+**/.DS_Store
+.m2repo
+maven_repo
+docs
+service
+**/application-local.yml
+**/application-dev.yml
+**/application-prod.yml

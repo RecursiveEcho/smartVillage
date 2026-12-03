@@ -25,4 +25,5 @@ public class MediaListPageCache {
 
   @Schema(description = "总页数")
   private long pages;
+
 }

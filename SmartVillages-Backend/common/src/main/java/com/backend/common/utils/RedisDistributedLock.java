@@ -54,6 +54,7 @@ public class RedisDistributedLock {
     }
   }
 
+  /** 生成锁实例 ID。 */
   public static String generateInstanceId() {
     return UUID.randomUUID().toString().replace("-", "");
   }

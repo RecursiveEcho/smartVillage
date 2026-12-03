@@ -60,3 +60,7 @@ build/
 docker/
 Docker.md
 docker-compose.backend.yml
+
+!SmartVillages-Web/docker/
+!SmartVillages-Web/docker/**
+**/target_*/

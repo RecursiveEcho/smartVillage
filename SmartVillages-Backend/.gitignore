@@ -50,5 +50,4 @@ logs/
 .gitignore
 
 # docker
-.dockerignore
 Dockerfile
