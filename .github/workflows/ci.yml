@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17', cache: maven}
       - name: Build backend
-        run: mvn -B -ntp -f SmartVillages-Bac、kend/pom.xml compile
+        run: mvn -B -ntp -f SmartVillages-Backend/pom.xml compile
       - name: Test backend
         run: mvn -B -ntp -f SmartVillages-Backend/pom.xml test
       - name: Package backend
