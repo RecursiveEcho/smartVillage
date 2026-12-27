@@ -1,0 +1,36 @@
+name: SmartVillages CI
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Build backend
+        run: mvn -B -ntp -f SmartVillages-Bac、kend/pom.xml compile
+      - name: Test backend
+        run: mvn -B -ntp -f SmartVillages-Backend/pom.xml test
+      - name: Package backend
+        run: mvn -B -ntp -f SmartVillages-Backend/pom.xml package -DskipTests
+      - uses: actions/upload-artifact@v4
+        with: {name: backend-jars, path: 'SmartVillages-Backend/*/target/*.jar', if-no-files-found: error}
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install frontend dependencies
+        run: npm --prefix SmartVillages-Web ci
+      - name: Build frontend
+        run: npm --prefix SmartVillages-Web run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: SmartVillages-Web/dist
+          if-no-files-found: error
